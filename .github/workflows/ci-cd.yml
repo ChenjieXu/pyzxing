@@ -220,9 +220,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          # setup-python has no 3.8 or 3.9 x64 builds for Ubuntu 26.04.
+          - os: ubuntu-24.04
             python-version: '3.8'
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             python-version: '3.9'
           - os: ubuntu-latest
             python-version: '3.10'
