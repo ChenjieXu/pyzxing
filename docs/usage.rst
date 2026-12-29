@@ -53,7 +53,7 @@ only to the current call, including when the JVM is reused.
    Set to ``True`` for a clean, upright symbol with a clear margin and
    no surrounding scene. This mode may return no points or orientation.
 
-``auto_retry=False`` (1.3 preview)
+``auto_retry=False`` (added in 1.3)
    After a miss, try once more as a single pure QR code. The retry uses
    a global threshold on the same pixels. This can help with low contrast
    under even lighting. A success or an exception skips the retry.
@@ -90,8 +90,8 @@ or a format filter excluding ``QR_CODE`` raises ``ValueError``.
 Persistent sessions
 -------------------
 
-In the :doc:`1.3 preview <installation>`, start one JVM for a sequence of
-requests. The context manager closes it on exit, even when the application
+Use ``reader.session()`` to start one JVM for a sequence of requests.
+The context manager closes it on exit, even when the application
 raises an exception. Keep the loop inside the context.
 
 .. code-block:: python

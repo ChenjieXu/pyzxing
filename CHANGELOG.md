@@ -1,7 +1,9 @@
-## 1.3.0 (unreleased)
+## 1.3.0 (29 December 2026)
 
-Build the matching Runner from source or pass a local JAR. Release downloads
-stay disabled until the verified asset and its source commit are recorded.
+Use Java 17 or newer. The first decode or session start fetches the matching
+Runner and verifies its SHA-256. Offline installations can pass the JAR
+from the [1.3.0 release](https://github.com/ChenjieXu/pyzxing/releases/tag/v1.3.0)
+via `jar_path`. Existing one-shot calls continue to work.
 
 ### Added
 

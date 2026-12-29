@@ -83,4 +83,4 @@ Geometry and metadata
    Optional fields such as ``error_correction_level`` and ``errors_corrected``.
    The orientation here preserves ZXing's own correction value, which
    can differ from the normalized image rotation. A successful automatic
-   QR retry adds ``pure_qr_retry=True`` in the 1.3 preview.
+   QR retry adds ``pure_qr_retry=True`` in pyzxing 1.3.

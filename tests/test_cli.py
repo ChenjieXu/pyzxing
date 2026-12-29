@@ -134,3 +134,17 @@ def test_cli_separates_syntax_and_runtime_errors(capsys):
     assert main(["decode", "missing-file.png", "--json"]) == 1
     output = capsys.readouterr()
     assert not output.out and "No files found" in output.err
+
+
+def test_doctor_explains_a_cold_release_cache(tmp_path, monkeypatch, capsys):
+    from pyzxing.config import Config
+
+    monkeypatch.setattr(Config, "JAR_SHA256", "a" * 64)
+    monkeypatch.setattr("pyzxing.reader.build_jar_dir", str(tmp_path))
+    monkeypatch.setattr("pyzxing.reader.sys.prefix", str(tmp_path))
+    monkeypatch.setattr(Config, "get_cache_dir", lambda: str(tmp_path))
+    assert main(["doctor", "--json"]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["source"] == "cache"
+    assert "first decode" in report["problems"][-1]
+    assert not list(tmp_path.iterdir())

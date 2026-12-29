@@ -82,9 +82,15 @@ def _doctor(path):
                     _PACKAGE + "RunnerSession.class" in archive.namelist()
                 )
     except FileNotFoundError:
-        problems.append(
-            "Runner not found. Build with ./mvnw -f java-runner/pom.xml clean verify or use --jar-path."
-        )
+        if source == "cache" and Config.JAR_SHA256 != "0" * 64:
+            problems.append(
+                "Runner not cached. The first decode downloads and verifies the "
+                "matching JAR. For offline use, pass --jar-path."
+            )
+        else:
+            problems.append(
+                "Runner not found. Build with ./mvnw -f java-runner/pom.xml clean verify or use --jar-path."
+            )
     except (OSError, ValueError, KeyError, BadZipFile, RuntimeError):
         problems.append("Invalid or unreadable Runner. Check --jar-path.")
     return dict(report, ready=not problems, problems=problems)

@@ -1,4 +1,4 @@
-# ![pyzxing](https://raw.githubusercontent.com/ChenjieXu/pyzxing/master/docs/_static/pyzxing.svg)
+# ![pyzxing](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/docs/_static/pyzxing.svg)
 
 [简体中文](https://github.com/ChenjieXu/pyzxing/blob/master/README_CN.md) | [English](https://github.com/ChenjieXu/pyzxing)
 
@@ -15,9 +15,8 @@
 可以读取一张快递面单、批量扫描文件夹，或逐帧处理相机图像。
 结果包含文本、二进制数据段、定位点和方向信息。
 
-**版本选择**　[正式版 1.2.2](https://github.com/ChenjieXu/pyzxing/releases/tag/v1.2.2)
-使用 ZXing 3.5.4。**1.3.0 源码预览版**使用 ZXing 3.6.0，新增命令行工具、常驻 Java 会话和可选的二维码重试。
-要使用这些新功能，请先[构建预览版](#构建-13-预览版)。
+[**pyzxing 1.3.0**](https://github.com/ChenjieXu/pyzxing/releases/tag/v1.3.0)
+使用 ZXing 3.6.0，新增命令行工具、常驻 Java 会话和可选的单个二维码重试功能。
 
 ## 识别第一张条码
 
@@ -25,13 +24,15 @@
 
 ```bash
 java -version
-python -m pip install pyzxing
+python -m pip install pyzxing==1.3.0
 ```
 
-首次解码时，程序会下载并校验配套的 Java Runner。如果使用 conda-forge，也可以直接运行
-`conda install -c conda-forge pyzxing`。
+首次解码或启动会话时，pyzxing 会自动下载配套的 Java Runner，校验 SHA-256 后缓存，无需手动编译。
+`python -m pyzxing doctor` 只检查本地环境，首次使用前可能会提示找不到 Runner。
 
-将[示例条码 code39.png](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.2.2/src/resources/code39.png)
+也可以运行 `conda install -c conda-forge pyzxing`。conda-forge 的更新可能晚于 PyPI，请确认安装的版本。
+
+将[示例条码 code39.png](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/src/resources/code39.png)
 保存到当前工作目录。如果在源码根目录运行，下面的示例会直接使用仓库里的图片。
 
 ```python
@@ -65,20 +66,11 @@ for item in reader.decode(sample if sample.exists() else "code39.png"):
 读取二维码中的原始字节段请使用 `byte_segments`。为兼容旧版本保留的 `raw` 字段存放的是
 `text` 的 UTF-8 编码。
 
-## 构建 1.3 预览版
+## 运行示例
 
-安装 JDK 17，在 1.3 源码根目录执行下面的命令。Windows 用户请将 `./mvnw` 换成 `.\mvnw.cmd`。
-
-```bash
-python -m pip install -e .
-./mvnw -f java-runner/pom.xml clean verify
-python -m pyzxing doctor
-python -m pyzxing decode src/resources/code39.png
-```
-
-预览版需要本地构建的 Runner。按上述步骤以可编辑模式安装后，pyzxing 会自动查找 Maven 构建的 JAR。
-在其他环境部署时，向 `BarCodeReader` 传入 `jar_path`，或在命令行指定 `--jar-path`。
-正式版 1.2.2 的 JAR 只支持单次解码。
+下载并解压 [v1.3.0 源码](https://github.com/ChenjieXu/pyzxing/archive/refs/tags/v1.3.0.zip)，在根目录运行以下示例即可使用随附的图片。
+上面通过 pip 安装的版本可以直接运行这些示例。离线使用时，向 `BarCodeReader` 传入已校验 JAR 的路径
+`jar_path`，或在命令行指定 `--jar-path`。
 
 ### 从一张照片读出七个条码
 
@@ -89,7 +81,7 @@ python -m pyzxing decode src/resources/multibarcodes.jpg --json
 每条青色线段连接一个 Code 39 条码返回的两个定位点（`points`）。
 图中七个结果按条码在照片中的位置从上到下排列，实际返回顺序可能不同。
 
-![七个 Code 39 条码及其对应的识别结果](https://raw.githubusercontent.com/ChenjieXu/pyzxing/master/docs/_static/scan-example.svg)
+![七个 Code 39 条码及其对应的识别结果](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/docs/_static/scan-example.svg)
 
 ### 连续扫码，复用同一个 JVM
 
@@ -125,8 +117,15 @@ python -m pyzxing decode tests/resources/issue-38/4598.png --format QR_CODE --au
 
 ## 参与开发
 
-运行 `python -m pip install -e ".[dev]"` 安装开发工具，构建 Runner 后执行
-`python -m pytest tests/`。更多说明见[贡献指南](https://github.com/ChenjieXu/pyzxing/blob/master/CONTRIBUTING.md)
+从源码构建时，请安装 JDK 17，在仓库根目录运行以下命令。Windows 用户请将 `./mvnw` 换成 `.\mvnw.cmd`。
+
+```bash
+python -m pip install -e ".[dev]"
+./mvnw -f java-runner/pom.xml clean verify
+python -m pytest tests/
+```
+
+更多说明见[贡献指南](https://github.com/ChenjieXu/pyzxing/blob/master/CONTRIBUTING.md)
 和[开发文档](https://pyzxing.readthedocs.io/en/latest/development.html)。
 
 [问题反馈](https://github.com/ChenjieXu/pyzxing/issues) · [安全报告](https://github.com/ChenjieXu/pyzxing/blob/master/SECURITY.md) · [更新日志](https://github.com/ChenjieXu/pyzxing/blob/master/CHANGELOG.md) · [发布版本](https://github.com/ChenjieXu/pyzxing/releases) · [MIT 许可证](https://github.com/ChenjieXu/pyzxing/blob/master/LICENSE)

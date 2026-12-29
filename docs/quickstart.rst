@@ -34,7 +34,7 @@ string. For a QR code, replace the sample path with your PNG or JPEG path.
 Read seven labels in one photo
 ------------------------------
 
-From the root of the 1.3 preview, run the :doc:`CLI <cli>` on the sample photo.
+From the source root, run the :doc:`CLI <cli>` on the sample photo.
 
 .. code-block:: console
 

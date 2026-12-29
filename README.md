@@ -1,4 +1,4 @@
-# ![pyzxing](https://raw.githubusercontent.com/ChenjieXu/pyzxing/master/docs/_static/pyzxing.svg)
+# ![pyzxing](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/docs/_static/pyzxing.svg)
 
 [English](https://github.com/ChenjieXu/pyzxing) | [简体中文](https://github.com/ChenjieXu/pyzxing/blob/master/README_CN.md)
 
@@ -15,10 +15,9 @@ Read barcodes and QR codes in Python with [ZXing](https://github.com/zxing/zxing
 Decode a shipping label, scan a folder of images or process camera frames.
 Results include text, binary segments, points and orientation.
 
-**Choose your version.** The [1.2.2 release](https://github.com/ChenjieXu/pyzxing/releases/tag/v1.2.2)
-uses ZXing 3.5.4. The **1.3.0 source preview** uses ZXing 3.6.0 and adds a
-command line, reusable Java sessions and an optional QR retry.
-[Build the preview](#build-the-13-preview) to use those features.
+[**pyzxing 1.3.0**](https://github.com/ChenjieXu/pyzxing/releases/tag/v1.3.0)
+uses ZXing 3.6.0 and adds a command line, reusable Java sessions and an
+optional retry for isolated QR codes.
 
 ## Read your first barcode
 
@@ -26,13 +25,18 @@ For the published package, use Python 3.8–3.14 and Java 17+ on Linux, macOS or
 
 ```bash
 java -version
-python -m pip install pyzxing
+python -m pip install pyzxing==1.3.0
 ```
 
-The first decode downloads and verifies the matching Java Runner.
-To install through conda-forge instead, run `conda install -c conda-forge pyzxing`.
+On the first decode or session start, pyzxing automatically downloads the
+matching Java Runner and verifies its SHA-256 before caching it. No build
+is required. `python -m pyzxing doctor` checks local files only, so it may
+report a missing Runner before the first use.
 
-Save [code39.png](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.2.2/src/resources/code39.png)
+If you use `conda install -c conda-forge pyzxing`, check the installed
+version. The conda-forge package may lag behind PyPI.
+
+Save [code39.png](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/src/resources/code39.png)
 in your working directory. From the repository root, the example uses the included copy.
 
 ```python
@@ -66,21 +70,12 @@ Restrict the search with `possible_formats=["QR_CODE", "DATA_MATRIX"]`
 when you know the formats. For QR byte-mode data, read `byte_segments`.
 The legacy `raw` field holds the UTF-8 encoding of `text`.
 
-## Build the 1.3 preview
+## Try the examples
 
-Run these commands at the root of the 1.3 source tree with JDK 17.
-On Windows, use `.\mvnw.cmd` in place of `./mvnw`.
-
-```bash
-python -m pip install -e .
-./mvnw -f java-runner/pom.xml clean verify
-python -m pyzxing doctor
-python -m pyzxing decode src/resources/code39.png
-```
-
-The preview needs a local Runner. The editable install finds the Maven build.
-If deploying elsewhere, pass `jar_path` to `BarCodeReader` or `--jar-path`
-to the CLI. A released 1.2.2 JAR cannot start a session.
+Run the following examples from the [v1.3.0 source directory](https://github.com/ChenjieXu/pyzxing/archive/refs/tags/v1.3.0.zip)
+to use the included images. The pip installation above can run them directly.
+For offline use, pass a verified Runner to `BarCodeReader(jar_path=...)` or
+use `--jar-path` on the command line.
 
 ### Read seven labels in one photo
 
@@ -91,7 +86,7 @@ python -m pyzxing decode src/resources/multibarcodes.jpg --json
 Each line joins the two `points` returned for a Code 39 label.
 The seven values are shown from top to bottom, regardless of decode order.
 
-![Seven Code 39 labels with their decoded values](https://raw.githubusercontent.com/ChenjieXu/pyzxing/master/docs/_static/scan-example.svg)
+![Seven Code 39 labels with their decoded values](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/docs/_static/scan-example.svg)
 
 ### Scan repeatedly with one JVM
 
@@ -130,8 +125,15 @@ Leave retry off for general camera scenes.
 
 ## Contribute
 
-Install the development tools with `python -m pip install -e ".[dev]"`.
-After building the Runner, run `python -m pytest tests/`.
+To build from source, install JDK 17 and run these commands from the
+repository root. On Windows use `.\mvnw.cmd` in place of `./mvnw`.
+
+```bash
+python -m pip install -e ".[dev]"
+./mvnw -f java-runner/pom.xml clean verify
+python -m pytest tests/
+```
+
 See the [contributing guide](https://github.com/ChenjieXu/pyzxing/blob/master/CONTRIBUTING.md)
 and [development docs](https://pyzxing.readthedocs.io/en/latest/development.html).
 

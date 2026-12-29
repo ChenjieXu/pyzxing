@@ -19,9 +19,9 @@ build needs network access for the wrapper and dependencies. The doctor command
 checks the local setup offline. The decode command exercises the Python and
 Java code together.
 
-The 1.3.0 development tree uses ZXing 3.6.0. Build the Runner locally until
-the matching release asset is available. The published v1.2.2 Runner supports
-one-shot decoding only.
+The local build uses ZXing 3.6.0. It takes precedence over the cached
+Runner. For normal use, :doc:`install the package <installation>` and
+let pyzxing download and verify the matching Runner automatically.
 
 Run the checks
 --------------
@@ -47,18 +47,17 @@ Reproduce decoding regressions
 
 The replay script checks the GB18030 sample from issue #34 and the 192 QR
 values from issue #38. Use the JAR from your local build. The second command
-compares the candidate against the recorded evidence before promotion.
+checks the archived v1.2.2 reports separately.
 
 .. code-block:: console
 
    python scripts/replay_regressions.py --jar java-runner/target/pyzxing-runner-1.3.0-zxing-3.6.0.jar
-   python scripts/verify_release_evidence.py --allow-unfinalized-runner --jar java-runner/target/pyzxing-runner-1.3.0-zxing-3.6.0.jar
+   python scripts/verify_release_evidence.py --historical
 
 If the results change, review the differences before using
 ``replay_regressions.py --write`` with the same JAR. Preserve v1.2.2 evidence.
-To validate historical reports offline, run
-``python scripts/verify_release_evidence.py --historical``. Add
-``--jar /path/to/old-runner.jar`` to verify the original binary as well.
+Add ``--jar /path/to/old-runner.jar`` to the historical check to verify the
+original binary as well.
 
 Session wire format
 -------------------

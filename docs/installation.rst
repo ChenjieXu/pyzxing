@@ -7,34 +7,35 @@ Java Runner, an executable JAR that includes the ZXing decoding libraries.
 Published package
 -----------------
 
-For one-shot decoding with the 1.2.2 release, install Java 17 or newer and
-verify that your shell can find it. Then install pyzxing in the Python
-environment that runs your application.
+Install Java 17 or newer, then install pyzxing in the Python environment
+that runs your application.
 
 .. code-block:: console
 
    java -version
-   python -m pip install pyzxing
+   python -m pip install pyzxing==1.3.0
 
-The first decode can download a matching Runner from GitHub Releases. The
-package checks its SHA-256 before caching it. For an offline installation,
-see :doc:`deployment`.
+The first decode or session start automatically downloads the matching
+Runner from the `1.3.0 release <https://github.com/ChenjieXu/pyzxing/releases/tag/v1.3.0>`_
+if one is not installed locally. The package verifies its SHA-256 before
+caching it. See :doc:`deployment` for offline use.
 
-If you use conda-forge, install the package in an activated environment.
-The conda package includes Java and its matching Runner.
+Try the :doc:`quickstart` sample first. The :doc:`doctor command <cli>`
+checks local files only and may report a missing Runner before the first use.
+
+If you use conda-forge, check the version available for your environment.
+New releases can arrive on conda-forge later than on PyPI.
 
 .. code-block:: console
 
    conda install -c conda-forge pyzxing
+   conda list pyzxing
 
-Try the :doc:`quickstart` example to check your installation.
+Optional source build
+---------------------
 
-1.3 source preview
-------------------
-
-The preview requires the updated Python package and a Runner built from
-the same source. A JDK includes the Java compiler needed by Maven.
-Install JDK 17 and run the following commands from the source root.
+To modify or test the Runner, install JDK 17 and run the following commands
+from the `v1.3.0 source root <https://github.com/ChenjieXu/pyzxing/archive/refs/tags/v1.3.0.zip>`_.
 The Maven wrapper downloads build tools and dependencies on first use.
 
 .. code-block:: console
@@ -48,14 +49,12 @@ In Windows PowerShell replace ``./mvnw`` with ``.\mvnw.cmd``. The decode
 command should print ``TEST-SHEET``.
 
 The editable install discovers the local build in ``java-runner/target/``.
-If you install a preview wheel elsewhere, copy the executable JAR as well
-and select it with ``jar_path``. The preview has no published Runner to
-download. See :doc:`cli` for diagnostics and :doc:`development` for tests.
+See :doc:`cli` for diagnostics and :doc:`development` for tests.
 
 Image arrays and cameras
 ------------------------
 
-In the preview, ``stream.decode_array()`` takes NumPy arrays directly.
+``stream.decode_array()`` takes NumPy arrays directly.
 For one-shot ``reader.decode_array()`` or the webcam demo, install OpenCV
 in the same Python environment.
 

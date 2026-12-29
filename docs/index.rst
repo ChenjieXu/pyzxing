@@ -7,10 +7,9 @@ decodes images locally and returns text, byte segments and positions.
 
 .. note::
 
-   These pages describe the **1.3.0 source preview** with ZXing 3.6.0.
-   The published **1.2.2** package uses ZXing 3.5.4 and supports the
-   one-shot Python examples. Build the preview to use the CLI, sessions
-   and QR retry. See :doc:`installation` for both paths.
+   **pyzxing 1.3.0** uses ZXing 3.6.0 and requires Java 17 or newer.
+   After :doc:`installation`, the first decode or session start downloads
+   and verifies the matching Runner automatically if needed.
 
 .. code-block:: python
 

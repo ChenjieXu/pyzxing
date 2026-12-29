@@ -1,9 +1,8 @@
 Command line
 ============
 
-Use the CLI with the :doc:`1.3 source preview <installation>`. The examples
-below run from the source root. Running the module with ``python -m`` uses
-the same Python environment as your application.
+After :doc:`installation`, run these examples from the source root.
+Running the module with ``python -m`` uses the same Python environment as your application.
 
 Check the local setup
 ---------------------
@@ -18,6 +17,10 @@ downloading or launching it. Use ``--jar-path`` to select a particular
 build. Exit code 0 means the local checks passed. Exit code 1 indicates
 a setup problem. Check ``session`` in the report before using ``--session``.
 A legacy Runner can pass the setup checks and support only one-shot calls.
+
+Before the first decode or session, the Runner may be missing. Run the
+:doc:`quickstart` sample with network access to download and verify it,
+then run the doctor again.
 
 Read files
 ----------

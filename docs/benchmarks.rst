@@ -20,7 +20,8 @@ five times each in a shared session. The output includes raw samples, the
 median, the nearest-rank 95th percentile and SHA-256 digests of the input
 and Runner. The bytes case excludes loading the file into memory.
 
-Here is one local run on macOS arm64, Python 3.12.11 and OpenJDK 17. It used
+These timings come from a pre-release build of pyzxing 1.3.0 on macOS
+arm64, Python 3.12.11 and OpenJDK 17. The test used
 a single 404 × 404 PNG, with ``multi=False`` and ``possible_formats=["QR_CODE"]``.
 
 .. list-table::
@@ -72,7 +73,7 @@ so a different OpenCV version cannot change the resize operation.
      - Unavailable
      - 192 / 192
 
-The 1.3 preview recovered 14 additional images with ``auto_retry=True``.
+The 1.3.0 pre-release build recovered 14 additional images with ``auto_retry=True``.
 All examples in this specific set contain a known clean symbol. They do
 not measure false positives on blank images, photographs or multiple codes.
 See :doc:`development` for the offline replay and :doc:`usage` for when to
@@ -91,7 +92,8 @@ the runtime dependencies of pyzxing.
    python -m scripts.evaluate --output local.json
    python -m scripts.evaluate --compare --repeats 5 --output comparison.json
 
-A local run used Python 3.12.11, NumPy 2.6.0, OpenCV 5.1.0,
+The comparison used a pre-release build of pyzxing 1.3.0, Python 3.12.11,
+NumPy 2.6.0, OpenCV 5.1.0,
 zxing-cpp 3.2.3 and pyzbar 0.1.9 with ZBar 0.23.95. Each cell counts
 images whose decoded strings matched all expected strings exactly, including
 duplicates. Result order is irrelevant. A dash means the configuration was

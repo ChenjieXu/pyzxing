@@ -13,20 +13,21 @@ The first decode or session startup resolves the JAR in this order.
 #. An explicit ``jar_path``.
 #. The matching Maven output in ``java-runner/target`` or a custom ``build_dir``.
 #. A matching JAR installed under ``sys.prefix/share/pyzxing/runner``.
-#. For a published package, the user cache or a verified download from
-   `GitHub Releases <https://github.com/ChenjieXu/pyzxing/releases>`_.
+#. The user cache or an automatic, verified download from the
+   `v1.3.0 release <https://github.com/ChenjieXu/pyzxing/releases/tag/v1.3.0>`_.
 
-The 1.3 preview requires a local build or an explicit path. Installed and
-cached release assets use the package's SHA-256. Explicit paths and local
+Installed and cached release assets use the package's SHA-256.
+Explicit paths and local
 builds run as supplied. Select them from a trusted source and verify them
 during deployment. An invalid explicit path is an error.
 
 Offline use
 -----------
 
-Build the preview with :doc:`installation` and copy the executable JAR,
-or obtain the matching JAR and checksum from the published release.
-For the 1.3 preview you can check the local artifact from the source root.
+Download the Runner and checksum from the v1.3.0 release and verify the
+JAR before copying it to the offline machine. Alternatively, follow the
+optional build in :doc:`installation`. This example uses the Maven output
+from the source root.
 
 .. code-block:: python
 
@@ -86,7 +87,7 @@ shutdown and measure memory use before raising the number of workers.
 Webcam example
 --------------
 
-From the preview source root, install OpenCV and start the demo.
+From the source root, install OpenCV and start the demo.
 
 .. code-block:: console
 

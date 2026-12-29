@@ -11,7 +11,7 @@ Check which Python package and Java executable your application sees.
    python -m pip show pyzxing
    java -version
 
-In the 1.3 preview, run ``python -m pyzxing doctor --json`` in the same
+Run ``python -m pyzxing doctor --json`` in the same
 environment. Its report includes the Java version, Runner source, ZXing
 version and session support. A successful check inspects the setup. Confirm
 decoding with the :doc:`quickstart` sample.
@@ -27,15 +27,16 @@ environment. If Java is installed elsewhere, pass its executable path to
 Runner unavailable or incompatible
 ----------------------------------
 
-* **No published Runner.** Build the :doc:`1.3 preview <installation>`
-  with JDK 17. A wheel alone does not contain the local Maven output.
-* **Download failed.** For a published package, check GitHub Releases
+* **Runner not found.** The doctor checks local files only. A fresh pip
+  install may report a missing Runner until the first decode or session
+  downloads and verifies it. Try the :doc:`quickstart` sample online.
+* **Download failed.** Check GitHub Releases
   access and cache permissions. A verified local JAR also works offline.
 * **Checksum mismatch.** Reinstall the matching release or obtain its
   published JAR and verify the checksum. See :doc:`deployment`.
 * **No session handshake.** Check ``session`` in the doctor report.
-  The v1.2.2 JAR handles one-shot calls only. Pair the preview Python
-  package with the Runner from the same build.
+  The v1.2.2 JAR handles one-shot calls only. Use the matching
+  v1.3.0 Runner with pyzxing 1.3.0.
 
 No files found
 --------------
@@ -54,7 +55,7 @@ An image returned only a filename
 This means the image was read and no barcode was found. Try a known sample
 to verify your setup. Check the allowed formats, image focus, orientation
 and the blank area around the symbol. For a clean, isolated QR code, try
-the optional :doc:`QR retry <usage>` in the 1.3 preview.
+the optional :doc:`QR retry <usage>` in pyzxing 1.3.
 
 If the Runner could not read the image at all, ``DecodeError.code`` may
 be ``INVALID_IMAGE`` or ``INPUT_READ_FAILED``. Verify that the image is
@@ -70,8 +71,8 @@ code lacks an encoding declaration. For QR byte-mode payloads, inspect
 OpenCV or array errors
 ----------------------
 
-Install ``opencv-python`` for one-shot array decoding. For the preview
-session, use a uint8 NumPy array with shape ``(height, width)`` or
+Install ``opencv-python`` for one-shot array decoding. For a session,
+use a uint8 NumPy array with shape ``(height, width)`` or
 ``(height, width, 3)``. Supply RGB channels. Convert OpenCV BGR frames
 with ``frame[:, :, ::-1]``.
 
