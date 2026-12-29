@@ -110,6 +110,8 @@ python -m pyzxing decode tests/resources/issue-38/4598.png --format QR_CODE --au
 
 ## 示例与文档
 
+通过 PyPI 安装的用户请查阅[稳定版手册](https://pyzxing.readthedocs.io/en/stable/)。下方链接对应[开发版文档](https://pyzxing.readthedocs.io/en/latest/)。旧版图形界面和相关工具的使用说明见[开源项目文档](https://chenjiexu.github.io/docs/)。
+
 - [评测识别率和延迟](https://pyzxing.readthedocs.io/en/latest/benchmarks.html)，支持仓库样本和自行标注的现场图片。
 - [安装与环境](https://pyzxing.readthedocs.io/en/latest/installation.html) · [用法与解码参数](https://pyzxing.readthedocs.io/en/latest/usage.html) · [结果字段](https://pyzxing.readthedocs.io/en/latest/results.html)
 - [API 参考](https://pyzxing.readthedocs.io/en/latest/api.html) · [部署与打包](https://pyzxing.readthedocs.io/en/latest/deployment.html) · [故障排查](https://pyzxing.readthedocs.io/en/latest/troubleshooting.html)

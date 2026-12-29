@@ -118,6 +118,8 @@ Leave retry off for general camera scenes.
 
 ## Examples and documentation
 
+Use the [stable manual](https://pyzxing.readthedocs.io/en/stable/) for the published package. The links below follow the [development version](https://pyzxing.readthedocs.io/en/latest/). For the legacy GUI and related tools, see the [project directory](https://chenjiexu.github.io/docs/en/).
+
 - [Measure recognition and latency](https://pyzxing.readthedocs.io/en/latest/benchmarks.html) on the sample set or your own labelled images.
 - [Installation](https://pyzxing.readthedocs.io/en/latest/installation.html) · [Usage and hints](https://pyzxing.readthedocs.io/en/latest/usage.html) · [Result fields](https://pyzxing.readthedocs.io/en/latest/results.html)
 - [API reference](https://pyzxing.readthedocs.io/en/latest/api.html) · [Deployment](https://pyzxing.readthedocs.io/en/latest/deployment.html) · [Troubleshooting](https://pyzxing.readthedocs.io/en/latest/troubleshooting.html)
