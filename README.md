@@ -1,6 +1,6 @@
-# pyzxing
+# ![pyzxing](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/docs/_static/pyzxing.svg)
 
-[English](README.md) | [简体中文](README_CN.md)
+[English](https://github.com/ChenjieXu/pyzxing) | [简体中文](https://github.com/ChenjieXu/pyzxing/blob/master/README_CN.md)
 
 [![CI](https://github.com/ChenjieXu/pyzxing/actions/workflows/ci-cd.yml/badge.svg?branch=master)](https://github.com/ChenjieXu/pyzxing/actions/workflows/ci-cd.yml)
 [![Documentation](https://readthedocs.org/projects/pyzxing/badge/?version=latest)](https://pyzxing.readthedocs.io/en/latest/)
@@ -9,156 +9,132 @@
 [![Conda-forge](https://img.shields.io/conda/vn/conda-forge/pyzxing)](https://anaconda.org/conda-forge/pyzxing)
 [![Coverage](https://codecov.io/gh/ChenjieXu/pyzxing/graph/badge.svg?branch=master)](https://codecov.io/gh/ChenjieXu/pyzxing)
 [![Downloads](https://img.shields.io/pypi/dm/pyzxing)](https://pypistats.org/packages/pyzxing)
-[![License](https://img.shields.io/github/license/ChenjieXu/pyzxing)](LICENSE)
+[![License](https://img.shields.io/github/license/ChenjieXu/pyzxing)](https://github.com/ChenjieXu/pyzxing/blob/master/LICENSE)
 
-Reliable Python bindings for the [ZXing](https://github.com/zxing/zxing)
-barcode decoder. pyzxing exposes a stable Python API while delegating decoding
-to a versioned, checksum-verified Java Runner.
+Read barcodes and QR codes in Python with [ZXing](https://github.com/zxing/zxing).
+Decode a shipping label, scan a folder of images or process camera frames.
+Results include text, binary segments, points and orientation.
 
-## Features
+[**pyzxing 1.3.0**](https://github.com/ChenjieXu/pyzxing/releases/tag/v1.3.0)
+uses ZXing 3.6.0 and adds a command line, reusable Java sessions and an
+optional retry for isolated QR codes.
 
-- Decode one image or a glob of images into one consistent result list.
-- Read QR Code, Data Matrix, PDF417, Aztec, and common one-dimensional formats.
-- Accept file paths and NumPy arrays.
-- Preserve binary payloads, byte segments, result points, metadata, and orientation.
-- Control ZXing with explicit format, charset, multi-code, and effort hints.
-- Run on Linux, macOS, and Windows with Python 3.8–3.14 and Java 17+.
-- Install a pinned Runner automatically, or receive it directly from conda-forge.
+## Read your first barcode
 
-## Requirements
-
-| Component | Supported versions |
-| --- | --- |
-| Python | 3.8–3.14 |
-| Java | 17 or newer |
-| Operating systems | Linux, macOS, Windows |
-| ZXing runtime | 3.5.4 in pyzxing 1.2.x |
-
-Java must be available as `java` on `PATH`. The Python package downloads the
-matching Runner on first use and verifies its SHA-256 checksum. The conda-forge
-package installs that Runner inside the environment.
-
-## Installation
-
-Install from PyPI:
+For the published package, use Python 3.8–3.14 and Java 17+ on Linux, macOS or Windows.
 
 ```bash
-python -m pip install pyzxing
+java -version
+python -m pip install pyzxing==1.3.0
 ```
 
-Or install from conda-forge:
+On the first decode or session start, pyzxing automatically downloads the
+matching Java Runner and verifies its SHA-256 before caching it. No build
+is required. `python -m pyzxing doctor` checks local files only, so it may
+report a missing Runner before the first use.
 
-```bash
-conda install -c conda-forge pyzxing
-```
+If you use `conda install -c conda-forge pyzxing`, check the installed
+version. The conda-forge package may lag behind PyPI.
 
-## Quick start
+Save [code39.png](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/src/resources/code39.png)
+in your working directory. From the repository root, the example uses the included copy.
 
 ```python
+from pathlib import Path
 from pyzxing import BarCodeReader
 
 reader = BarCodeReader()
-results = reader.decode("/path/to/qrcode.png")
-
-for result in results:
-    print(result["format"], result["text"])
+sample = Path("src/resources/code39.png")
+for item in reader.decode(sample if sample.exists() else "code39.png"):
+    if "text" in item:
+        print(item["format"].decode("ascii"), item["text"])
+    else:
+        print("No barcode found")
 ```
 
-Globs return the same flat `list[dict]` shape:
+Expected output is `CODE_39 TEST-SHEET`. An image with no readable barcode
+contributes a dictionary containing only `filename`, so check for `"text"`
+before reading it. A path or glob with no matches raises `FileNotFoundError`.
 
-```python
-results = reader.decode("/path/to/images/*.png")
-```
+## Choose an input
 
-Pass decode hints explicitly when needed:
-
-```python
-results = reader.decode(
-    "/path/to/barcode.png",
-    multi=True,
-    try_harder=True,
-    character_set="UTF-8",
-    possible_formats=["QR_CODE", "DATA_MATRIX"],
-)
-```
-
-## NumPy arrays
-
-Install OpenCV and pass an RGB or grayscale array:
-
-```bash
-python -m pip install opencv-python
-```
-
-```python
-results = reader.decode_array(image)
-```
-
-## Results
-
-Every decoded barcode is represented by a dictionary. The most commonly used
-fields are:
-
-| Field | Type | Purpose |
+| Input | Call | Details |
 | --- | --- | --- |
-| `text` | `str` | Decoded display text. |
-| `format` | `bytes` | ZXing barcode format. |
-| `raw_bytes` | `bytes \| None` | Raw ZXing result bytes. |
-| `byte_segments` | `list[bytes]` | Lossless QR byte-mode segments. |
-| `points` | `list[tuple[float, float]]` | Result points reported by ZXing. |
-| `orientation` | `int \| None` | Clockwise image rotation. |
-| `metadata` | `dict` | Stable ZXing result metadata. |
+| One image | `reader.decode("label.png")` | Searches for multiple codes by default. |
+| Folder | `reader.decode("images/*.png")` | Returns a flat list in sorted path order. |
+| NumPy image | `reader.decode_array(frame)` | Requires OpenCV and writes a temporary PNG. |
+| PNG or JPEG bytes | `stream.decode_bytes(data)` | 1.3 session, in memory. |
+| Camera frames | `stream.decode_array(frame)` | 1.3 session, uint8 grayscale or RGB. |
 
-The legacy byte-valued `raw` and `parsed` fields remain available for backward
-compatibility. Use `byte_segments` for binary QR payloads instead of re-encoding
-text.
+Restrict the search with `possible_formats=["QR_CODE", "DATA_MATRIX"]`
+when you know the formats. For QR byte-mode data, read `byte_segments`.
+The legacy `raw` field holds the UTF-8 encoding of `text`.
 
-## Documentation
+## Try the examples
 
-The complete guide is available on
-[Read the Docs](https://pyzxing.readthedocs.io/en/latest/):
+Run the following examples from the [v1.3.0 source directory](https://github.com/ChenjieXu/pyzxing/archive/refs/tags/v1.3.0.zip)
+to use the included images. The pip installation above can run them directly.
+For offline use, pass a verified Runner to `BarCodeReader(jar_path=...)` or
+use `--jar-path` on the command line.
 
-- [Installation and runtime requirements](https://pyzxing.readthedocs.io/en/latest/installation.html)
-- [Usage and decode hints](https://pyzxing.readthedocs.io/en/latest/usage.html)
-- [Result schema](https://pyzxing.readthedocs.io/en/latest/results.html)
-- [API reference](https://pyzxing.readthedocs.io/en/latest/api.html)
-- [PyInstaller and deployment](https://pyzxing.readthedocs.io/en/latest/deployment.html)
-- [Troubleshooting](https://pyzxing.readthedocs.io/en/latest/troubleshooting.html)
-
-## Command-line examples
-
-Scan a file:
+### Read seven labels in one photo
 
 ```bash
-python scripts/scanner.py -f /path/to/barcode.png
+python -m pyzxing decode src/resources/multibarcodes.jpg --json
 ```
 
-Sample frames from a webcam:
+Each line joins the two `points` returned for a Code 39 label.
+The seven values are shown from top to bottom, regardless of decode order.
 
-```bash
-python -m pip install opencv-python
-python scripts/webcam_demo.py --camera 0 --interval 0.5
+![Seven Code 39 labels with their decoded values](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/docs/_static/scan-example.svg)
+
+### Scan repeatedly with one JVM
+
+```python
+from pathlib import Path
+from pyzxing import BarCodeReader
+
+with BarCodeReader(timeout=5).session() as stream:
+    for image in sorted(Path("src/resources").glob("code*.png")):
+        for item in stream.decode_bytes(image.read_bytes()):
+            print(image.name, item.get("text", "No barcode found"))
 ```
 
-The webcam example uses the existing one-shot `decode_array()` API. It does not
-keep a persistent Java process running.
+Keep the context open across frames. The session processes one request at a
+time and closes on exit. Raw frames bypass OpenCV and temporary files.
+After a timeout, open a new session.
 
-## Development
+### Read a clean, isolated QR code
 
 ```bash
-python -m pip install -e '.[dev]'
+python -m pyzxing decode tests/resources/issue-38/4598.png --format QR_CODE --auto-retry
+```
+
+The sample prints `4598`. In Python, `auto_retry=True` tries a single pure QR
+decode with a global threshold after a miss. It can recover faint, evenly lit
+symbols with a clear white margin.
+A successful retry sets `item["metadata"]["pure_qr_retry"]` to `True`.
+Leave retry off for general camera scenes.
+
+## Examples and documentation
+
+- [Measure recognition and latency](https://pyzxing.readthedocs.io/en/latest/benchmarks.html) on the sample set or your own labelled images.
+- [Installation](https://pyzxing.readthedocs.io/en/latest/installation.html) · [Usage and hints](https://pyzxing.readthedocs.io/en/latest/usage.html) · [Result fields](https://pyzxing.readthedocs.io/en/latest/results.html)
+- [API reference](https://pyzxing.readthedocs.io/en/latest/api.html) · [Deployment](https://pyzxing.readthedocs.io/en/latest/deployment.html) · [Troubleshooting](https://pyzxing.readthedocs.io/en/latest/troubleshooting.html)
+- For a live preview, install `opencv-python` and run `python -m scripts.webcam_demo --session --interval 0` from the source root. Press `q` or Esc to quit.
+
+## Contribute
+
+To build from source, install JDK 17 and run these commands from the
+repository root. On Windows use `.\mvnw.cmd` in place of `./mvnw`.
+
+```bash
+python -m pip install -e ".[dev]"
 ./mvnw -f java-runner/pom.xml clean verify
 python -m pytest tests/
 ```
 
-Use `mvnw.cmd` instead of `./mvnw` on Windows. See
-[the development guide](https://pyzxing.readthedocs.io/en/latest/development.html)
-for documentation builds and release checks.
+See the [contributing guide](https://github.com/ChenjieXu/pyzxing/blob/master/CONTRIBUTING.md)
+and [development docs](https://pyzxing.readthedocs.io/en/latest/development.html).
 
-## Project links
-
-- [Documentation](https://pyzxing.readthedocs.io/)
-- [Changelog](CHANGELOG.md)
-- [Releases](https://github.com/ChenjieXu/pyzxing/releases)
-- [Issue tracker](https://github.com/ChenjieXu/pyzxing/issues)
-- [License](LICENSE)
+[Issue tracker](https://github.com/ChenjieXu/pyzxing/issues) · [Security reports](https://github.com/ChenjieXu/pyzxing/blob/master/SECURITY.md) · [Changelog](https://github.com/ChenjieXu/pyzxing/blob/master/CHANGELOG.md) · [Releases](https://github.com/ChenjieXu/pyzxing/releases) · [MIT license](https://github.com/ChenjieXu/pyzxing/blob/master/LICENSE)

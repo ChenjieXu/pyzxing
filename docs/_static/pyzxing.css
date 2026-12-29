@@ -1,0 +1,36 @@
+/* Keep the RTD navigation and search behavior, with more room for code. */
+:root {
+  --ink: #152b40;
+  --accent: #00695c;
+  --line: #d8e3e8;
+}
+.wy-side-nav-search, .wy-nav-top { background: #13314a; }
+.wy-side-nav-search > a img.logo { width: 200px; padding: 0; }
+.wy-side-nav-search input[type=text] { border: 1px solid #81c8bc; border-radius: 5px; }
+.wy-nav-side { background: #10283d; }
+.wy-menu-vertical header, .wy-menu-vertical p.caption { color: #7fddcd; }
+.wy-menu-vertical a { color: #d8e4ee; }
+.wy-menu-vertical a:hover { background-color: #234864; }
+.wy-nav-content { max-width: 1020px; }
+.rst-content { color: #223d51; }
+.rst-content h1, .rst-content h2, .rst-content h3 {
+  font-family: system-ui, sans-serif;
+  color: var(--ink);
+  line-height: 1.28;
+  letter-spacing: -.02em;
+}
+.rst-content h2 { border-top: 1px solid var(--line); padding-top: 1rem; }
+.rst-content p, .rst-content li { line-height: 1.65; }
+.rst-content a, .rst-content a:visited { color: var(--accent); }
+.rst-content p a { text-decoration: underline; text-underline-offset: 3px; }
+.rst-content .note { background: #eef9f7; border-left: 4px solid var(--accent); }
+.rst-content .note .admonition-title { background: transparent; color: var(--accent); }
+.rst-content code.literal { color: #803556; overflow-wrap: anywhere; }
+.rst-content div[class^="highlight"] { border-color: var(--line); border-radius: 5px; }
+.rst-content div[class^="highlight"] pre { font-size: .88rem; line-height: 1.55; }
+.rst-content .wy-table-responsive table td { white-space: normal; }
+@media (max-width: 768px) {
+  .wy-nav-content { padding: 1.25rem; }
+  .rst-content h1 { font-size: 1.65rem; }
+  .rst-content .wy-table-responsive table td { min-width: 7rem; }
+}

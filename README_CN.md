@@ -1,6 +1,6 @@
-# pyzxing
+# ![pyzxing](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/docs/_static/pyzxing.svg)
 
-[简体中文](README_CN.md) | [English](README.md)
+[简体中文](https://github.com/ChenjieXu/pyzxing/blob/master/README_CN.md) | [English](https://github.com/ChenjieXu/pyzxing)
 
 [![CI](https://github.com/ChenjieXu/pyzxing/actions/workflows/ci-cd.yml/badge.svg?branch=master)](https://github.com/ChenjieXu/pyzxing/actions/workflows/ci-cd.yml)
 [![Documentation](https://readthedocs.org/projects/pyzxing/badge/?version=latest)](https://pyzxing.readthedocs.io/en/latest/)
@@ -9,152 +9,123 @@
 [![Conda-forge](https://img.shields.io/conda/vn/conda-forge/pyzxing)](https://anaconda.org/conda-forge/pyzxing)
 [![Coverage](https://codecov.io/gh/ChenjieXu/pyzxing/graph/badge.svg?branch=master)](https://codecov.io/gh/ChenjieXu/pyzxing)
 [![Downloads](https://img.shields.io/pypi/dm/pyzxing)](https://pypistats.org/packages/pyzxing)
-[![License](https://img.shields.io/github/license/ChenjieXu/pyzxing)](LICENSE)
+[![License](https://img.shields.io/github/license/ChenjieXu/pyzxing)](https://github.com/ChenjieXu/pyzxing/blob/master/LICENSE)
 
-[ZXing](https://github.com/zxing/zxing) 条码解码器的可靠 Python 封装。
-pyzxing 提供稳定的 Python API，并通过版本固定、SHA-256 校验的 Java Runner
-执行实际解码。
+用 Python 调用 [ZXing](https://github.com/zxing/zxing) 识别条码和二维码。
+可以读取一张快递面单、批量扫描文件夹，或逐帧处理相机图像。
+结果包含文本、二进制数据段、定位点和方向信息。
 
-## 功能特点
+[**pyzxing 1.3.0**](https://github.com/ChenjieXu/pyzxing/releases/tag/v1.3.0)
+使用 ZXing 3.6.0，新增命令行工具、常驻 Java 会话和可选的单个二维码重试功能。
 
-- 以统一的结果列表解码单个文件或文件通配符。
-- 支持 QR Code、Data Matrix、PDF417、Aztec 和常见一维码。
-- 支持文件路径和 NumPy 数组。
-- 保留二进制数据、字节段、定位点、元数据和方向信息。
-- 显式控制格式、字符集、多码识别和 `try_harder` 等 ZXing 提示。
-- 支持 Linux、macOS、Windows、Python 3.8–3.14 和 Java 17+。
-- 自动安装经过校验的 Runner；conda-forge 环境会直接包含 Runner。
+## 识别第一张条码
 
-## 环境要求
-
-| 组件 | 支持范围 |
-| --- | --- |
-| Python | 3.8–3.14 |
-| Java | 17 或更高版本 |
-| 操作系统 | Linux、macOS、Windows |
-| ZXing 运行时 | pyzxing 1.2.x 使用 3.5.4 |
-
-系统 `PATH` 中必须能够执行 `java`。PyPI 包会在首次使用时下载匹配的
-Runner 并验证 SHA-256；conda-forge 包会将 Runner 安装到当前环境。
-
-## 安装
-
-从 PyPI 安装：
+正式版适用于 Linux、macOS 和 Windows。请准备 Python 3.8–3.14 和 Java 17 或更高版本。
 
 ```bash
-python -m pip install pyzxing
+java -version
+python -m pip install pyzxing==1.3.0
 ```
 
-或从 conda-forge 安装：
+首次解码或启动会话时，pyzxing 会自动下载配套的 Java Runner，校验 SHA-256 后缓存，无需手动编译。
+`python -m pyzxing doctor` 只检查本地环境，首次使用前可能会提示找不到 Runner。
 
-```bash
-conda install -c conda-forge pyzxing
-```
+也可以运行 `conda install -c conda-forge pyzxing`。conda-forge 的更新可能晚于 PyPI，请确认安装的版本。
 
-## 快速上手
+将[示例条码 code39.png](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/src/resources/code39.png)
+保存到当前工作目录。如果在源码根目录运行，下面的示例会直接使用仓库里的图片。
 
 ```python
+from pathlib import Path
 from pyzxing import BarCodeReader
 
 reader = BarCodeReader()
-results = reader.decode("/path/to/qrcode.png")
-
-for result in results:
-    print(result["format"], result["text"])
+sample = Path("src/resources/code39.png")
+for item in reader.decode(sample if sample.exists() else "code39.png"):
+    if "text" in item:
+        print(item["format"].decode("ascii"), item["text"])
+    else:
+        print("未识别到条码")
 ```
 
-文件通配符返回相同的一层 `list[dict]`：
+预期输出为 `CODE_39 TEST-SHEET`。图片中没有可读条码时，结果列表里仍有一个只含
+`filename` 的字典，因此应先检查 `"text"` 字段。路径不存在或通配符没有匹配到文件时，
+会抛出 `FileNotFoundError`。
 
-```python
-results = reader.decode("/path/to/images/*.png")
-```
+## 选择输入方式
 
-需要时可以显式传递解码提示：
-
-```python
-results = reader.decode(
-    "/path/to/barcode.png",
-    multi=True,
-    try_harder=True,
-    character_set="UTF-8",
-    possible_formats=["QR_CODE", "DATA_MATRIX"],
-)
-```
-
-## NumPy 数组
-
-安装 OpenCV 后可传入 RGB 或灰度数组：
-
-```bash
-python -m pip install opencv-python
-```
-
-```python
-results = reader.decode_array(image)
-```
-
-## 返回结果
-
-每个条码对应一个字典，常用字段如下：
-
-| 字段 | 类型 | 用途 |
+| 输入 | 调用方式 | 说明 |
 | --- | --- | --- |
-| `text` | `str` | 解码后的展示文本。 |
-| `format` | `bytes` | ZXing 条码格式。 |
-| `raw_bytes` | `bytes \| None` | ZXing 原始结果字节。 |
-| `byte_segments` | `list[bytes]` | 无损 QR 字节模式数据段。 |
-| `points` | `list[tuple[float, float]]` | ZXing 返回的定位点。 |
-| `orientation` | `int \| None` | 图片的顺时针旋转角度。 |
-| `metadata` | `dict` | 稳定的 ZXing 结果元数据。 |
+| 单张图片 | `reader.decode("label.png")` | 默认查找图中的多个条码。 |
+| 文件夹 | `reader.decode("images/*.png")` | 按路径排序，将所有结果合并为一个列表。 |
+| NumPy 数组 | `reader.decode_array(frame)` | 需要 OpenCV，会写入临时 PNG。 |
+| PNG 或 JPEG 字节 | `stream.decode_bytes(data)` | 1.3 会话，直接在内存中读取。 |
+| 相机画面 | `stream.decode_array(frame)` | 1.3 会话，接收 uint8 灰度或 RGB 图像。 |
 
-为保持向后兼容，字节类型的 `raw` 和 `parsed` 字段仍然保留。处理二进制
-QR 数据时应使用 `byte_segments`，不要对文本重新编码。
+已知码制时，可以用 `possible_formats=["QR_CODE", "DATA_MATRIX"]` 缩小识别范围。
+读取二维码中的原始字节段请使用 `byte_segments`。为兼容旧版本保留的 `raw` 字段存放的是
+`text` 的 UTF-8 编码。
 
-## 文档
+## 运行示例
 
-完整英文文档托管在
-[Read the Docs](https://pyzxing.readthedocs.io/en/latest/)：
+下载并解压 [v1.3.0 源码](https://github.com/ChenjieXu/pyzxing/archive/refs/tags/v1.3.0.zip)，在根目录运行以下示例即可使用随附的图片。
+上面通过 pip 安装的版本可以直接运行这些示例。离线使用时，向 `BarCodeReader` 传入已校验 JAR 的路径
+`jar_path`，或在命令行指定 `--jar-path`。
 
-- [安装与运行环境](https://pyzxing.readthedocs.io/en/latest/installation.html)
-- [用法与解码提示](https://pyzxing.readthedocs.io/en/latest/usage.html)
-- [结果结构](https://pyzxing.readthedocs.io/en/latest/results.html)
-- [API 参考](https://pyzxing.readthedocs.io/en/latest/api.html)
-- [PyInstaller 与部署](https://pyzxing.readthedocs.io/en/latest/deployment.html)
-- [故障排查](https://pyzxing.readthedocs.io/en/latest/troubleshooting.html)
-
-## 命令行示例
-
-扫描文件：
+### 从一张照片读出七个条码
 
 ```bash
-python scripts/scanner.py -f /path/to/barcode.png
+python -m pyzxing decode src/resources/multibarcodes.jpg --json
 ```
 
-定期采样摄像头画面：
+每条青色线段连接一个 Code 39 条码返回的两个定位点（`points`）。
+图中七个结果按条码在照片中的位置从上到下排列，实际返回顺序可能不同。
 
-```bash
-python -m pip install opencv-python
-python scripts/webcam_demo.py --camera 0 --interval 0.5
+![七个 Code 39 条码及其对应的识别结果](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/docs/_static/scan-example.svg)
+
+### 连续扫码，复用同一个 JVM
+
+```python
+from pathlib import Path
+from pyzxing import BarCodeReader
+
+with BarCodeReader(timeout=5).session() as stream:
+    for image in sorted(Path("src/resources").glob("code*.png")):
+        for item in stream.decode_bytes(image.read_bytes()):
+            print(image.name, item.get("text", "未识别到条码"))
 ```
 
-摄像头示例使用现有的一次性 `decode_array()` API，不会保持长期运行的
-Java 进程。
+把循环放在 `with` 内部，同一会话会逐个处理请求，退出时关闭 Java 进程。
+会话可直接接收原始像素，无需 OpenCV 和临时文件。发生超时后，请重新创建会话。
 
-## 开发
+### 识别白边完整的单个二维码
 
 ```bash
-python -m pip install -e '.[dev]'
+python -m pyzxing decode tests/resources/issue-38/4598.png --format QR_CODE --auto-retry
+```
+
+示例会输出 `4598`。在 Python 里使用 `auto_retry=True`，首次未识别到条码时，
+程序会改用全局阈值，按单个纯二维码再试一次。这对光照均匀、对比度低的图像尤其有用。重试成功后，`item["metadata"]["pure_qr_retry"]`
+为 `True`。该选项适合四周留白完整、背景干净的单码图，普通相机画面建议保持默认关闭。
+
+## 示例与文档
+
+- [评测识别率和延迟](https://pyzxing.readthedocs.io/en/latest/benchmarks.html)，支持仓库样本和自行标注的现场图片。
+- [安装与环境](https://pyzxing.readthedocs.io/en/latest/installation.html) · [用法与解码参数](https://pyzxing.readthedocs.io/en/latest/usage.html) · [结果字段](https://pyzxing.readthedocs.io/en/latest/results.html)
+- [API 参考](https://pyzxing.readthedocs.io/en/latest/api.html) · [部署与打包](https://pyzxing.readthedocs.io/en/latest/deployment.html) · [故障排查](https://pyzxing.readthedocs.io/en/latest/troubleshooting.html)
+- 如需实时预览，请安装 `opencv-python`，在源码根目录运行 `python -m scripts.webcam_demo --session --interval 0`，按 `q` 或 Esc 退出。
+
+## 参与开发
+
+从源码构建时，请安装 JDK 17，在仓库根目录运行以下命令。Windows 用户请将 `./mvnw` 换成 `.\mvnw.cmd`。
+
+```bash
+python -m pip install -e ".[dev]"
 ./mvnw -f java-runner/pom.xml clean verify
 python -m pytest tests/
 ```
 
-Windows 使用 `mvnw.cmd` 代替 `./mvnw`。文档构建和发布检查请参阅
-[开发指南](https://pyzxing.readthedocs.io/en/latest/development.html)。
+更多说明见[贡献指南](https://github.com/ChenjieXu/pyzxing/blob/master/CONTRIBUTING.md)
+和[开发文档](https://pyzxing.readthedocs.io/en/latest/development.html)。
 
-## 项目链接
-
-- [文档](https://pyzxing.readthedocs.io/)
-- [更新日志](CHANGELOG.md)
-- [发布版本](https://github.com/ChenjieXu/pyzxing/releases)
-- [问题反馈](https://github.com/ChenjieXu/pyzxing/issues)
-- [许可证](LICENSE)
+[问题反馈](https://github.com/ChenjieXu/pyzxing/issues) · [安全报告](https://github.com/ChenjieXu/pyzxing/blob/master/SECURITY.md) · [更新日志](https://github.com/ChenjieXu/pyzxing/blob/master/CHANGELOG.md) · [发布版本](https://github.com/ChenjieXu/pyzxing/releases) · [MIT 许可证](https://github.com/ChenjieXu/pyzxing/blob/master/LICENSE)

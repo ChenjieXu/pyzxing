@@ -23,9 +23,11 @@ classifiers = [
 ]
 requires-python = ">=3.8.0"
 dependencies = [
-    "joblib",
     "numpy",
 ]
+
+[project.scripts]
+pyzxing = "pyzxing.__main__:main"
 
 [project.urls]
 Homepage = "https://github.com/ChenjieXu/pyzxing"

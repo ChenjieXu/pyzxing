@@ -1,17 +1,16 @@
-#!/usr/bin/env python3
 """Validate the committed issue #34, #35, and #38 release evidence."""
 
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import re
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any
 
 from verify_version_sync import ROOT, read_python_constants
-
 
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 ISSUE_38_CORPUS_SHA256 = "0386726dcde447b076ba9666578f09fe118843d70d562ab2da61d594538d53c1"
@@ -55,7 +54,7 @@ ISSUE_35_ATTACHMENTS = {
         "downloaded_bytes": 1806680,
     },
 }
-ISSUE_35_HINTS = {
+ISSUE_35_HINTS: dict[str, dict[str, Any]] = {
     "default": {
         "arguments": [],
         "hints": {
@@ -134,10 +133,10 @@ ISSUE_35_A_SUCCESS_MODES = {
 ISSUE_35_A_TEXT = "XA6MG   2KF     "
 
 
-def load_json(path: Path) -> Dict[str, Any]:
+def load_json(path: Path) -> dict[str, Any]:
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
-        raise ValueError(f"{path} must contain one JSON object")
+        raise TypeError(f"{path} must contain one JSON object")
     return value
 
 
@@ -165,7 +164,7 @@ def require(condition: bool, message: str) -> None:
         raise ValueError(message)
 
 
-def verify_issue_34(report: Dict[str, Any], config: Dict[str, str]) -> str:
+def verify_issue_34(report: dict[str, Any], config: dict[str, str]) -> str:
     require(report.get("schema_version") == 1, "issue #34 report schema_version must be 1")
     require(report.get("issue", {}).get("number") == 34, "issue #34 report has wrong issue")
     require(report.get("status") == "pass", "issue #34 report is not passing")
@@ -227,13 +226,14 @@ def verify_issue_34(report: Dict[str, Any], config: Dict[str, str]) -> str:
     require(explicit_case.get("metadata_character_set") == "GB18030", "#34 hint metadata differs")
 
     references = report.get("test_references")
-    require(isinstance(references, list) and references, "#34 report lacks test references")
+    if not isinstance(references, list) or not references:
+        raise ValueError("#34 report lacks test references")
     for reference in references:
         repository_path(reference.split("::", 1)[0])
     return artifact_sha
 
 
-def verify_issue_35(report: Dict[str, Any], config: Dict[str, str]) -> str:
+def verify_issue_35(report: dict[str, Any], config: dict[str, str]) -> str:
     require(
         set(report)
         == {
@@ -271,7 +271,8 @@ def verify_issue_35(report: Dict[str, Any], config: Dict[str, str]) -> str:
     )
 
     attachments = report.get("attachments")
-    require(isinstance(attachments, list) and len(attachments) == 2, "issue #35 needs two attachments")
+    if not isinstance(attachments, list) or len(attachments) != 2:
+        raise ValueError("issue #35 needs two attachments")
     require(
         {attachment.get("case") for attachment in attachments} == {"A", "B"},
         "issue #35 attachment cases changed",
@@ -344,14 +345,14 @@ def verify_issue_35(report: Dict[str, Any], config: Dict[str, str]) -> str:
 
     hint_matrix = report.get("hint_matrix", {})
     require(set(hint_matrix) == ISSUE_35_MODES, "issue #35 hint matrix changed")
-    for mode, expected in ISSUE_35_HINTS.items():
+    for mode, definition in ISSUE_35_HINTS.items():
         observed = hint_matrix[mode]
         require(set(observed) == {"command", "hints"}, f"issue #35 {mode} fields changed")
-        require(observed.get("hints") == expected["hints"], f"issue #35 {mode} hints changed")
+        require(observed.get("hints") == definition["hints"], f"issue #35 {mode} hints changed")
         require(
             observed.get("command")
             == ["java", "-jar", config["JAR_FILENAME"], "{attachment_file_uri}"]
-            + expected["arguments"],
+            + definition["arguments"],
             f"issue #35 {mode} command changed",
         )
 
@@ -419,18 +420,20 @@ def verify_issue_35(report: Dict[str, Any], config: Dict[str, str]) -> str:
     return artifact_sha
 
 
-def verify_mode(mode_name: str, mode: Dict[str, Any], corpus: set) -> None:
+def verify_mode(mode_name: str, mode: dict[str, Any], corpus: set) -> None:
     counts = []
     for key in ("success_count", "failure_count", "mismatch_count", "error_count"):
         value = mode.get(key)
-        require(isinstance(value, int) and value >= 0, f"{mode_name}.{key} is invalid")
+        if type(value) is not int or value < 0:
+            raise ValueError(f"{mode_name}.{key} is invalid")
         counts.append(value)
     require(sum(counts) == len(corpus), f"{mode_name} counts do not cover the corpus")
 
     remaining = mode.get("remaining_failures")
     mismatches = mode.get("mismatches")
     errors = mode.get("errors")
-    require(isinstance(remaining, list), f"{mode_name}.remaining_failures is not a list")
+    if not isinstance(remaining, list):
+        raise TypeError(f"{mode_name}.remaining_failures is not a list")
     require(len(remaining) == mode["failure_count"], f"{mode_name} failure count differs")
     require(len(set(remaining)) == len(remaining), f"{mode_name} repeats failures")
     require(set(remaining).issubset(corpus), f"{mode_name} contains an unknown failure")
@@ -438,7 +441,7 @@ def verify_mode(mode_name: str, mode: Dict[str, Any], corpus: set) -> None:
     require(isinstance(errors, list) and len(errors) == mode["error_count"], f"{mode_name} error count differs")
 
 
-def verify_issue_38(report: Dict[str, Any], config: Dict[str, str]) -> str:
+def verify_issue_38(report: dict[str, Any], config: dict[str, str]) -> str:
     require(report.get("schema_version") == 1, "issue #38 report schema_version must be 1")
     issue = report.get("issue", {})
     require(issue.get("number") == 38, "issue #38 report has wrong issue")
@@ -500,7 +503,7 @@ def verify_issue_38(report: Dict[str, Any], config: Dict[str, str]) -> str:
         require(set(decoder.get("modes", {})) == ISSUE_38_MODES, f"{decoder_name} modes differ")
         for mode_name in sorted(ISSUE_38_MODES):
             command = decoder["commands"][mode_name]
-            require(isinstance(command, list) and command, f"{decoder_name}.{mode_name} command missing")
+            require(isinstance(command, list) and bool(command), f"{decoder_name}.{mode_name} command missing")
             verify_mode(f"{decoder_name}.{mode_name}", decoder["modes"][mode_name], corpus_set)
         pure = decoder["modes"]["pure_barcode"]
         require(
@@ -516,7 +519,8 @@ def verify_issue_38(report: Dict[str, Any], config: Dict[str, str]) -> str:
     current_sha = current["artifact_sha256"]
 
     fixtures = report.get("representative_fixtures")
-    require(isinstance(fixtures, list) and len(fixtures) == 16, "#38 must keep 16 representative fixtures")
+    if not isinstance(fixtures, list) or len(fixtures) != 16:
+        raise ValueError("#38 must keep 16 representative fixtures")
     for fixture in fixtures:
         value = fixture.get("value")
         require(value in corpus_set, f"#38 representative value {value!r} is outside corpus")
@@ -555,36 +559,152 @@ def verify_issue_38(report: Dict[str, Any], config: Dict[str, str]) -> str:
     return current_sha
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--allow-unfinalized-runner",
-        action="store_true",
-        help="validate evidence before Config receives the canonical checksum",
-    )
-    args = parser.parse_args()
+# These are release coordinates for the archived measurements. They must not
+# follow Config when the development branch starts testing a newer decoder.
+HISTORICAL = {
+    "RUNNER_VERSION": "1.2.2",
+    "DEFAULT_ZXING_VERSION": "3.5.4",
+    "JAR_FILENAME": "pyzxing-runner-1.2.2-zxing-3.5.4.jar",
+    "JAR_SHA256": "a132a7762297e66d92683c6c5d2ef135a05f8be382798be6e7fa39254f0b5455",
+}
+GRAY8_SHA256 = "6d488ed6e708645ca81a23e3cc8cf0a37b8aa0faea09a44609a9f1b5750ec9d3"
+REPLAY_HINTS: dict[str, dict[str, Any]] = {
+    "default": {"multi": False, "try_harder": False},
+    "try_harder": {"multi": False},
+    "qr_only": {"multi": False, "try_harder": False, "possible_formats": "QR_CODE"},
+    "pure_barcode": {"multi": False, "try_harder": False, "pure_barcode": True},
+    "wrapper_defaults": {},
+    "auto_retry": {"auto_retry": True},
+}
 
-    config = read_python_constants(ROOT / "pyzxing" / "config.py", "Config")
-    issue_34_sha = verify_issue_34(load_json(ROOT / "reports" / "issue-34-gb18030.json"), config)
-    issue_35_sha = verify_issue_35(
-        load_json(ROOT / "reports" / "issue-35-assessment.json"), config
+
+def verify_historical():
+    reports = ROOT / "reports"
+    old34 = load_json(reports / "issue-34-gb18030.json")
+    old35 = load_json(reports / "issue-35-assessment.json")
+    old38 = load_json(reports / "issue-38-zxing-comparison.json")
+    for check, report in (
+        (verify_issue_34, old34),
+        (verify_issue_35, old35),
+        (verify_issue_38, old38),
+    ):
+        require(
+            check(report, HISTORICAL) == HISTORICAL["JAR_SHA256"],
+            "archived report differs from the released 1.2.2 JAR",
+        )
+    return old34, old38
+
+
+def gray_frames() -> bytes:
+    size = 192 * 88 * 88
+    with gzip.open(ROOT / "reports/issue-38-gray8.gz", "rb") as stream:
+        data = stream.read(size + 1)
+    require(
+        len(data) == size and hashlib.sha256(data).hexdigest() == GRAY8_SHA256,
+        "#38 grayscale pixels changed",
     )
-    issue_38_sha = verify_issue_38(
-        load_json(ROOT / "reports" / "issue-38-zxing-comparison.json"), config
+    return data
+
+
+def report_path(config):
+    return ROOT / "reports" / f"runner-{config['RUNNER_VERSION']}.json"
+
+
+def verify_current(report, config, old34, old38):
+    require(report.get("schema_version") == 1, "unknown replay report schema")
+    runner = report["runner"]
+    digest = runner["artifact_sha256"]
+    require(
+        SHA256_RE.fullmatch(digest) is not None
+        and digest not in ("0" * 64, HISTORICAL["JAR_SHA256"]),
+        "replay requires a distinct, measured JAR digest",
     )
     require(
-        issue_34_sha == issue_35_sha == issue_38_sha,
-        "#34, #35, and #38 used different canonical Runner bytes",
+        runner["artifact"] == config["JAR_FILENAME"]
+        and runner["runner_version"] == config["RUNNER_VERSION"]
+        and runner["zxing_version"] == config["DEFAULT_ZXING_VERSION"],
+        "replay artifact coordinates differ from Config",
     )
-    if config["JAR_SHA256"] == "0" * 64:
-        require(args.allow_unfinalized_runner, "Config.JAR_SHA256 is still a pre-release placeholder")
-    else:
-        require(issue_34_sha == config["JAR_SHA256"], "evidence Runner SHA differs from Config")
+    require(
+        report["issue_34"]
+        == {
+            "default_text": old34["cases"]["default_without_character_set"][
+                "actual_text"
+            ],
+            "explicit_text": old34["fixture"]["payload_text"],
+            "byte_segment_hex": old34["fixture"]["payload_hex"],
+        },
+        "#34 GB18030 results changed",
+    )
+    require(
+        report["issue_35"] == {"status": "needs_reproducer", "replayed": False},
+        "#35 still lacks reporter ground truth",
+    )
+    qr = report["issue_38"]
+    require(
+        qr["gray8_sha256"] == GRAY8_SHA256 and qr["count"] == 192, "#38 corpus differs"
+    )
+    modes = qr["modes"]
+    require(set(modes) == set(REPLAY_HINTS), "#38 replay modes changed")
+    previous = old38["decoders"]["zxing_3_5_4"]["modes"]
+    for mode, results in modes.items():
+        missing = results["remaining_failures"]
+        require(
+            type(results["success_count"]) is int
+            and all(type(value) is int for value in missing)
+            and missing == sorted(set(missing))
+            and results["success_count"] == 192 - len(missing),
+            f"#38 {mode} counts differ",
+        )
+        if mode in ("auto_retry", "pure_barcode"):
+            require(not missing, f"#38 {mode} must recover the entire corpus")
+        else:
+            require(
+                set(missing) <= set(previous[mode]["remaining_failures"]),
+                f"#38 {mode} lost a previous success",
+            )
+    require(
+        qr["recovered_by_retry"] == modes["wrapper_defaults"]["remaining_failures"],
+        "#38 retry recovered the wrong inputs",
+    )
+    return digest
 
-    print(
-        "release evidence verified: issue-34 issue-35 issue-38 "
-        f"runner_sha256={issue_34_sha}"
+
+def verify_binding(digest: str, pinned: str, allow_unfinalized: bool, jar: Path | None):
+    if jar is not None:
+        require(sha256(jar) == digest, "supplied JAR differs from release evidence")
+    if pinned == "0" * 64:
+        require(
+            allow_unfinalized, "Config.JAR_SHA256 is still a pre-release placeholder"
+        )
+    else:
+        require(digest == pinned, "evidence Runner SHA differs from Config")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--historical", action="store_true", help="check only archived 1.2.2 evidence"
     )
+    mode.add_argument(
+        "--allow-unfinalized-runner",
+        action="store_true",
+        help="validate the candidate before the release checksum is pinned",
+    )
+    parser.add_argument("--jar", type=Path, help="also verify these exact Runner bytes")
+    args = parser.parse_args()
+    old34, old38 = verify_historical()
+    config = HISTORICAL
+    digest = HISTORICAL["JAR_SHA256"]
+    if not args.historical:
+        config = read_python_constants(ROOT / "pyzxing/config.py", "Config")
+        gray_frames()
+        digest = verify_current(load_json(report_path(config)), config, old34, old38)
+    verify_binding(
+        digest, config["JAR_SHA256"], args.allow_unfinalized_runner, args.jar
+    )
+    print(f"evidence verified for {config['JAR_FILENAME']} sha256={digest}")
     return 0
 
 

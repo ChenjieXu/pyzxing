@@ -43,218 +43,17 @@ invalidates the prepared artifact and restarts this phase.
 
 ## 2. Prepare the canonical Runner
 
-While `prepare-runner.yml` is new and is not yet present on the default branch,
-bootstrap it from a same-repository pull request targeting `master`: apply the
-`release-candidate` label to the frozen candidate PR. The restricted
-`pull_request` path runs only for labeled, opened, reopened, or synchronized
-same-repository PRs that still carry that label. It binds `SOURCE_COMMIT` to the
-event's exact PR head SHA and derives `RELEASE_TAG` by parsing the literal
-`__version__` value from that checked-out commit; fork PRs and PR workflow
-inputs cannot override either value. This bootstrap path is read-only: it may
-produce the two `runner-rebuild-*` workflow artifacts, but the promotion job is
-explicitly dispatch-only and is skipped without receiving a write token on
-every PR. Remove the label before making changes that should not prepare a new
-Runner.
-
-For the one-time bootstrap, a maintainer must verify and promote the successful
-PR run locally. Do not execute scripts or JARs from the PR during this step.
-Resolve the exact run by its head SHA, then prove its identity and conclusion:
+Use the workflow on the default branch. The one-time
+[bootstrap procedure](https://github.com/ChenjieXu/pyzxing/blob/v1.2.2/RELEASING.md#2-prepare-the-canonical-runner)
+is retained with the historical release. Start a normal preparation with
+the frozen full commit SHA and the package version from that checkout.
 
 ```bash
-set -euo pipefail
-REPOSITORY="ChenjieXu/pyzxing"
-PR_NUMBER=52
-gh api --method GET "repos/$REPOSITORY/actions/runs" \
-  -f event=pull_request \
-  -f head_sha="$RUNNER_SOURCE_COMMIT" \
-  -f per_page=100 \
-  > prepare-runs.json
-PREPARE_RUN_ID=$(jq -r \
-  --arg path '.github/workflows/prepare-runner.yml' \
-  --arg repository "$REPOSITORY" \
-  --arg sha "$RUNNER_SOURCE_COMMIT" \
-  --argjson pr "$PR_NUMBER" '
-  [.workflow_runs[] | select(
-    .path == $path and
-    .repository.full_name == $repository and
-    .head_repository.full_name == $repository and
-    .head_sha == $sha and
-    .event == "pull_request" and
-    .status == "completed" and
-    .conclusion == "success" and
-    any(.pull_requests[]?; .number == $pr)
-  )][0].id // empty
-' prepare-runs.json)
-test -n "$PREPARE_RUN_ID"
-gh api "repos/$REPOSITORY/actions/runs/$PREPARE_RUN_ID" > prepare-run.json
-jq -e \
-  --arg path '.github/workflows/prepare-runner.yml' \
-  --arg repository "$REPOSITORY" \
-  --arg sha "$RUNNER_SOURCE_COMMIT" \
-  --argjson pr "$PR_NUMBER" '
-  .path == $path and
-  .repository.full_name == $repository and
-  .head_repository.full_name == $repository and
-  .head_sha == $sha and
-  .event == "pull_request" and
-  .status == "completed" and
-  .conclusion == "success" and
-  any(.pull_requests[]?; .number == $pr)
-' prepare-run.json
-```
-
-The workflow display name is not an identity boundary and is deliberately not
-used above: a same-name run with a different workflow path or repository must
-be rejected.
-
-Download both clean-build artifacts. Validate each checksum using only local
-system tools, then require the JARs and checksum files to be byte-identical:
-
-```bash
-set -euo pipefail
-rm -rf .release-bootstrap
-mkdir -p .release-bootstrap/rebuild-1 .release-bootstrap/rebuild-2
-gh run download "$PREPARE_RUN_ID" \
-  --name runner-rebuild-1 \
-  --dir .release-bootstrap/rebuild-1
-gh run download "$PREPARE_RUN_ID" \
-  --name runner-rebuild-2 \
-  --dir .release-bootstrap/rebuild-2
-
-FIRST_JAR=$(find .release-bootstrap/rebuild-1 -maxdepth 1 -type f -name '*.jar' -print -quit)
-SECOND_JAR=$(find .release-bootstrap/rebuild-2 -maxdepth 1 -type f -name '*.jar' -print -quit)
-test -n "$FIRST_JAR"
-test -n "$SECOND_JAR"
-test "$(find .release-bootstrap/rebuild-1 -maxdepth 1 -type f -name '*.jar' | wc -l)" -eq 1
-test "$(find .release-bootstrap/rebuild-2 -maxdepth 1 -type f -name '*.jar' | wc -l)" -eq 1
-test "$(find .release-bootstrap/rebuild-1 -maxdepth 1 -type f | wc -l)" -eq 2
-test "$(find .release-bootstrap/rebuild-2 -maxdepth 1 -type f | wc -l)" -eq 2
-test -f "$FIRST_JAR.sha256"
-test -f "$SECOND_JAR.sha256"
-test "$(wc -l < "$FIRST_JAR.sha256")" -eq 1
-test "$(wc -l < "$SECOND_JAR.sha256")" -eq 1
-
-FIRST_EXPECTED=$(cut -d' ' -f1 "$FIRST_JAR.sha256")
-SECOND_EXPECTED=$(cut -d' ' -f1 "$SECOND_JAR.sha256")
-[[ "$FIRST_EXPECTED" =~ ^[0-9a-f]{64}$ ]]
-[[ "$SECOND_EXPECTED" =~ ^[0-9a-f]{64}$ ]]
-test "$(shasum -a 256 "$FIRST_JAR" | cut -d' ' -f1)" = "$FIRST_EXPECTED"
-test "$(shasum -a 256 "$SECOND_JAR" | cut -d' ' -f1)" = "$SECOND_EXPECTED"
-test "$(basename "$FIRST_JAR")" = "$(basename "$SECOND_JAR")"
-cmp "$FIRST_JAR" "$SECOND_JAR"
-cmp "$FIRST_JAR.sha256" "$SECOND_JAR.sha256"
-```
-
-Create the four canonical files without executing the candidate. Create and
-verify the lightweight staging tag before creating the draft. A prior exact tag
-with no release is the recoverable state left by an interrupted creation; a tag
-pointing elsewhere, a release without its exact tag, or any existing release is
-a hard stop. Never replace, delete, or force-update a tag or bootstrap asset:
-
-```bash
-set -euo pipefail
-REPOSITORY="ChenjieXu/pyzxing"
-RELEASE_TAG="v1.2.0"
-PREPARED_RELEASE_TAG="runner-assets-$RELEASE_TAG-$RUNNER_SOURCE_COMMIT"
-mkdir .release-bootstrap/canonical
-cp "$FIRST_JAR" ".release-bootstrap/canonical/$(basename "$FIRST_JAR")"
-cp "$FIRST_JAR.sha256" ".release-bootstrap/canonical/$(basename "$FIRST_JAR").sha256"
-printf '%s\n' "$RUNNER_SOURCE_COMMIT" > .release-bootstrap/canonical/runner-source-commit.txt
-printf 'reproducible=true\nsource_commit=%s\n' "$RUNNER_SOURCE_COMMIT" \
-  > .release-bootstrap/canonical/runner-reproducibility.txt
-test "$(find .release-bootstrap/canonical -maxdepth 1 -type f | wc -l)" -eq 4
-
-RELEASE_EXISTS=false
-if gh release view "$PREPARED_RELEASE_TAG" \
-  --json isDraft,isPrerelease,tagName > release-state.json \
-  2> release-view-error.txt; then
-  jq -e --arg tag "$PREPARED_RELEASE_TAG" '
-    .tagName == $tag and .isDraft == true and .isPrerelease == false
-  ' release-state.json
-  RELEASE_EXISTS=true
-elif ! grep -Fxq 'release not found' release-view-error.txt &&
-  ! grep -Fq 'HTTP 404' release-view-error.txt; then
-  cat release-view-error.txt >&2
-  exit 1
-fi
-
-TAG_EXISTS=false
-if gh api "repos/$REPOSITORY/git/ref/tags/$PREPARED_RELEASE_TAG" \
-  > staging-tag-ref.json 2> staging-tag-ref-error.txt; then
-  jq -e --arg source_commit "$RUNNER_SOURCE_COMMIT" '
-    .object.type == "commit" and .object.sha == $source_commit
-  ' staging-tag-ref.json
-  TAG_EXISTS=true
-elif ! grep -Fq 'HTTP 404' staging-tag-ref-error.txt; then
-  cat staging-tag-ref-error.txt >&2
-  exit 1
-fi
-
-if [[ "$RELEASE_EXISTS" == "true" ]]; then
-  test "$TAG_EXISTS" = "true"
-  echo "staging release already exists: $PREPARED_RELEASE_TAG" >&2
-  exit 1
-fi
-
-if [[ "$TAG_EXISTS" != "true" ]]; then
-  gh api --method POST "repos/$REPOSITORY/git/refs" \
-    -f ref="refs/tags/$PREPARED_RELEASE_TAG" \
-    -f sha="$RUNNER_SOURCE_COMMIT" > created-staging-tag-ref.json
-  jq -e --arg tag "refs/tags/$PREPARED_RELEASE_TAG" \
-    --arg source_commit "$RUNNER_SOURCE_COMMIT" '
-    .ref == $tag and
-    .object.type == "commit" and
-    .object.sha == $source_commit
-  ' created-staging-tag-ref.json
-
-  TAG_VISIBLE=false
-  for ATTEMPT in 1 2 3 4 5; do
-    if gh api "repos/$REPOSITORY/git/ref/tags/$PREPARED_RELEASE_TAG" \
-      > staging-tag-ref.json 2> staging-tag-ref-error.txt; then
-      TAG_VISIBLE=true
-      break
-    fi
-    if ! grep -Fq 'HTTP 404' staging-tag-ref-error.txt; then
-      cat staging-tag-ref-error.txt >&2
-      exit 1
-    fi
-    if [[ "$ATTEMPT" -lt 5 ]]; then
-      sleep 2
-    fi
-  done
-  test "$TAG_VISIBLE" = "true"
-  jq -e --arg source_commit "$RUNNER_SOURCE_COMMIT" '
-    .object.type == "commit" and .object.sha == $source_commit
-  ' staging-tag-ref.json
-fi
-
-gh release create "$PREPARED_RELEASE_TAG" \
-  .release-bootstrap/canonical/* \
-  --draft \
-  --verify-tag \
-  --target "$RUNNER_SOURCE_COMMIT" \
-  --title "$RELEASE_TAG canonical Runner assets" \
-  --notes "Staging-only canonical Runner assets prepared from $RUNNER_SOURCE_COMMIT."
-test "$(gh release view "$PREPARED_RELEASE_TAG" --json assets,isDraft \
-  --jq 'select(.isDraft == true) | .assets | length')" -eq 4
-mkdir .release-bootstrap/verified
-for ASSET_PATH in .release-bootstrap/canonical/*; do
-  ASSET_NAME=$(basename "$ASSET_PATH")
-  gh release download "$PREPARED_RELEASE_TAG" \
-    --dir .release-bootstrap/verified \
-    --pattern "$ASSET_NAME"
-  cmp "$ASSET_PATH" ".release-bootstrap/verified/$ASSET_NAME"
-done
-```
-
-For later releases, after the workflow exists on the default branch, dispatch
-it using the frozen full commit SHA. Dispatch retains the exact supplied source
-and tag inputs and fails unless the tag matches the checked-out package version:
-
-```bash
+VERSION=$(python -c "import runpy; print(runpy.run_path('pyzxing/__version__.py')['__version__'])")
+RELEASE_TAG="v$VERSION"
 gh workflow run prepare-runner.yml \
   -f source_commit="$RUNNER_SOURCE_COMMIT" \
-  -f release_tag="v1.2.0"
+  -f release_tag="$RELEASE_TAG"
 ```
 
 Both trigger paths build the same source twice in clean jobs. The dispatch-only
@@ -264,8 +63,8 @@ draft asset is promoted. A successful dispatch promotion records only
 `reproducible=true`.
 
 The dispatch-only promotion creates or updates a staging-only draft release named
-`runner-assets-v1.2.0-<RUNNER_SOURCE_COMMIT>`. Its staging tag points to the
-frozen Runner source commit; the real `v1.2.0` tag is deliberately not created
+`runner-assets-<RELEASE_TAG>-<RUNNER_SOURCE_COMMIT>`. Its staging tag points to the
+frozen Runner source commit; the final release tag is deliberately not created
 at this phase. The staging draft contains:
 
 - `pyzxing-runner-<pyzxing>-zxing-<zxing>.jar`
@@ -285,8 +84,7 @@ replacing it; inspect the draft and rerun.
 Download the draft assets and verify the checksum locally:
 
 ```bash
-PREPARED_RELEASE_TAG="runner-assets-v1.2.0-$RUNNER_SOURCE_COMMIT"
-rm -rf .release-runner
+PREPARED_RELEASE_TAG="runner-assets-$RELEASE_TAG-$RUNNER_SOURCE_COMMIT"
 mkdir .release-runner
 gh release download "$PREPARED_RELEASE_TAG" --dir .release-runner \
   --pattern '*.jar' \
@@ -313,29 +111,29 @@ python scripts/verify_runner_release.py \
   --checksum "$RUNNER_JAR.sha256" \
   --source-commit .release-runner/runner-source-commit.txt \
   --reproducibility .release-runner/runner-reproducibility.txt \
-  --release-tag v1.2.0
+  --release-tag "$RELEASE_TAG"
 python scripts/verify_version_sync.py
 git diff --exit-code "$RUNNER_SOURCE_COMMIT" HEAD -- java-runner .mvn mvnw mvnw.cmd
 ```
 
 ## 4. Verify and merge the final release branch
 
-Before tagging, commit the durable issue evidence. Release comments or local
-terminal output are not substitutes:
-
-- `reports/issue-34-gb18030.json` must record the independent committed
-  GB18030 fixture, its SHA/provenance, canonical Runner/ZXing/JAR identities,
-  default and explicit-hint outputs, exact BYTE-segment hex, commands, test
-  references, and pass result.
-- `reports/issue-38-zxing-comparison.json` must preserve the exact 192-value
-  corpus, generator/transform provenance, ZXing 3.4.1 baseline and 3.5.4
-  canonical results, mode matrix, counts, commands, and remaining failures.
-
-Validate both reports and the fixture bytes with:
+Keep the historical issue reports and grayscale corpus unchanged. The
+current `reports/runner-<version>.json` records results from the new JAR.
+Check the original reports and replay the GB18030 fixture and the 192 QR
+images with the promoted binary.
 
 ```bash
-python scripts/verify_release_evidence.py
+python scripts/verify_release_evidence.py --historical
+python scripts/replay_regressions.py --jar "$RUNNER_JAR"
+python scripts/verify_release_evidence.py --jar "$RUNNER_JAR"
 ```
+
+During development, use `--allow-unfinalized-runner` only for the evidence
+verifier. If the promoted JAR has different bytes, verify its provenance,
+inspect the replay results, then run the replay with `--write` to record
+the new digest and review the diff. Never use placeholder flags for a release.
+Keep #35 marked as needing a reproducer until reliable labels are available.
 
 Run all release gates before creating the tag:
 
@@ -343,7 +141,7 @@ Run all release gates before creating the tag:
 PYZXING_TEST_JAR="$RUNNER_JAR" python -m pytest tests/ -v
 PYZXING_TEST_JAR="$RUNNER_JAR" python -m pytest tests/ -q --cov=pyzxing --cov-report=term-missing
 python scripts/verify_version_sync.py
-python scripts/verify_release_evidence.py
+python scripts/verify_release_evidence.py --jar "$RUNNER_JAR"
 python -m ruff check .
 python -m build
 python -m twine check dist/*
@@ -420,12 +218,12 @@ dispatch the guarded publication workflow:
 DEFAULT_BRANCH=$(gh repo view --json defaultBranchRef --jq .defaultBranchRef.name)
 git fetch origin "$DEFAULT_BRANCH" --tags
 test "$(git rev-parse "origin/$DEFAULT_BRANCH")" = "$FINAL_COMMIT"
-git tag -a v1.2.0 "$FINAL_COMMIT" -m "Release 1.2.0"
-git push origin v1.2.0
-test "$(git rev-parse v1.2.0^{commit})" = "$FINAL_COMMIT"
+git tag -a "$RELEASE_TAG" "$FINAL_COMMIT" -m "Release $VERSION"
+git push origin "$RELEASE_TAG"
+test "$(git rev-parse "$RELEASE_TAG^{commit}")" = "$FINAL_COMMIT"
 gh workflow run publish-release.yml \
   -f final_commit="$FINAL_COMMIT" \
-  -f release_tag="v1.2.0"
+  -f release_tag="$RELEASE_TAG"
 ```
 
 Do not publish or retag the staging draft manually. `publish-release.yml` first
@@ -521,13 +319,13 @@ Post issue resolutions only with the final version and recorded evidence:
 - Close correctness/documentation issues only after their release fixtures pass.
 - For #34, distinguish lossless BYTE-segment preservation from no-ECI text
   inference and show the explicit `GB18030` result.
-- Do not close #38 as "fixed by ZXing 3.5.4": the durable report still records
-  169 default-mode failures; document `pure_barcode=True` as the 192/192 path.
+- For #38, report default and opt-in results separately. Test results on
+  reconstructed images do not guarantee recognition in camera scenes.
 - Keep #43 open until every claimed GS1 DataBar variant has a redistributable
   fixture and asserted payload.
 - Keep image-quality or DataMatrix reports open as `needs-repro` when a failing redistributable sample is unavailable.
 - Treat QR generation as out of scope and point users to Segno.
-- Keep persistent camera processing in the 1.3.0 enhancement scope.
+- Distinguish the sampled webcam demo from tested hardware support.
 
 ## 7. Update conda-forge
 

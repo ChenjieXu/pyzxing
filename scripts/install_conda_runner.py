@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Install the canonical Runner and smoke fixture into a conda prefix."""
 
 from __future__ import annotations
@@ -9,7 +8,6 @@ import shutil
 from pathlib import Path
 
 from verify_version_sync import ROOT, read_python_constants
-
 
 
 def sha256(path: Path) -> str:

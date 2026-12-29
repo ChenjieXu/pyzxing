@@ -14,6 +14,7 @@ import com.google.zxing.ResultPoint;
 import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
 import com.google.zxing.client.result.ParsedResult;
 import com.google.zxing.client.result.ResultParser;
+import com.google.zxing.common.GlobalHistogramBinarizer;
 import com.google.zxing.common.HybridBinarizer;
 import com.google.zxing.multi.GenericMultipleBarcodeReader;
 import java.awt.image.BufferedImage;
@@ -40,7 +41,7 @@ import java.util.Map;
 import java.util.Set;
 import javax.imageio.ImageIO;
 
-/** One-shot, stdout-pure JSONL bridge between pyzxing and ZXing. */
+/** JSONL bridge between pyzxing and ZXing. */
 public final class PyzxingRunner {
 
   static final int SCHEMA_VERSION = 1;
@@ -64,13 +65,20 @@ public final class PyzxingRunner {
   public static void main(String[] args) {
     PrintStream stdout = new PrintStream(System.out, true, StandardCharsets.UTF_8);
     PrintStream stderr = new PrintStream(System.err, true, StandardCharsets.UTF_8);
-    int exitCode = execute(args, stdout, stderr);
+    int exitCode = args.length == 1 && "--session".equals(args[0])
+        ? RunnerSession.run(System.in, stdout, stderr)
+        : execute(args, stdout, stderr);
     if (exitCode != 0) {
       System.exit(exitCode);
     }
   }
 
   static int execute(String[] args, PrintStream stdout, PrintStream stderr) {
+    return execute(args, stdout, stderr, null);
+  }
+
+  static int execute(String[] args, PrintStream stdout, PrintStream stderr,
+      RunnerSession.Frame frame) {
     CliOptions options;
     try {
       options = CliOptions.parse(args);
@@ -81,13 +89,29 @@ public final class PyzxingRunner {
     }
 
     try {
-      BufferedImage image = readImage(options.input());
-      List<Result> results = decode(image, options);
+      BufferedImage image = frame == null || frame.body().length == 0
+          ? readImage(options.input()) : frame.image(options.input());
+      var source = new BufferedImageLuminanceSource(image);
+      BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(source));
+      List<Result> results;
+      boolean retried = false;
+      try {
+        results = decode(bitmap, options);
+      } catch (NotFoundException miss) {
+        if (!options.autoRetry()) {
+          throw miss;
+        }
+        // A clean QR can have two distinct gray levels but little local contrast.
+        // A global threshold gives the retry a fresh bitmap from the same pixels.
+        var global = new BinaryBitmap(new GlobalHistogramBinarizer(source));
+        results = decode(global, options.pureQr());
+        retried = true;
+      }
       if (results.isEmpty()) {
         emit(stdout, notFoundRecord(options.input()));
       } else {
         for (Result result : results) {
-          emit(stdout, okRecord(options, result));
+          emit(stdout, okRecord(options, result, retried));
         }
       }
       return 0;
@@ -154,10 +178,8 @@ public final class PyzxingRunner {
     }
   }
 
-  private static List<Result> decode(BufferedImage image, CliOptions options)
+  private static List<Result> decode(BinaryBitmap bitmap, CliOptions options)
       throws ReaderException {
-    BinaryBitmap bitmap = new BinaryBitmap(
-        new HybridBinarizer(new BufferedImageLuminanceSource(image)));
     Map<DecodeHintType, Object> hints = options.toDecodeHints();
     MultiFormatReader reader = new MultiFormatReader();
     try {
@@ -171,7 +193,7 @@ public final class PyzxingRunner {
     }
   }
 
-  private static Map<String, Object> okRecord(CliOptions options, Result result) {
+  private static Map<String, Object> okRecord(CliOptions options, Result result, boolean retried) {
     ParsedResult parsed = ResultParser.parseResult(result);
     Map<String, Object> record = baseRecord("ok", options.input());
     record.put("format", result.getBarcodeFormat().name());
@@ -186,7 +208,11 @@ public final class PyzxingRunner {
     Orientation orientation = orientation(result);
     record.put("orientation", orientation.degrees());
     record.put("orientation_source", orientation.source());
-    record.put("metadata", metadata(options, result));
+    Map<String, Object> metadata = metadata(options, result);
+    if (retried) {
+      metadata.put("pure_qr_retry", true);
+    }
+    record.put("metadata", metadata);
     return record;
   }
 
@@ -393,20 +419,27 @@ public final class PyzxingRunner {
       boolean multi,
       boolean tryHarder,
       boolean pureBarcode,
+      boolean autoRetry,
       String characterSet,
       Collection<BarcodeFormat> possibleFormats) {
+
+    CliOptions pureQr() {
+      return new CliOptions(input, false, false, true, false, characterSet, List.of(BarcodeFormat.QR_CODE));
+    }
 
     static CliOptions parse(String[] args) throws RunnerException {
       String input = null;
       boolean multi = false;
       boolean tryHarder = false;
       boolean pureBarcode = false;
+      boolean autoRetry = false;
       String characterSet = null;
       Collection<BarcodeFormat> possibleFormats = null;
 
       for (int index = 0; index < args.length; index++) {
         String argument = args[index];
         switch (argument) {
+          case "--auto-retry" -> autoRetry = true;
           case "--multi" -> multi = true;
           case "--try-harder" -> tryHarder = true;
           case "--pure-barcode" -> pureBarcode = true;
@@ -455,11 +488,17 @@ public final class PyzxingRunner {
       if (input == null || input.isBlank()) {
         throw new RunnerException("MISSING_INPUT", "Exactly one input image URI is required", null);
       }
+      if (autoRetry && (pureBarcode
+          || (possibleFormats != null && !possibleFormats.contains(BarcodeFormat.QR_CODE)))) {
+        throw new RunnerException("INVALID_ARGUMENT",
+            "--auto-retry needs QR_CODE enabled and --pure-barcode disabled", input);
+      }
       return new CliOptions(
           input,
           multi,
           tryHarder,
           pureBarcode,
+          autoRetry,
           characterSet,
           possibleFormats == null ? List.of() : List.copyOf(possibleFormats));
     }
@@ -505,7 +544,7 @@ public final class PyzxingRunner {
     }
   }
 
-  private static final class RunnerException extends Exception {
+  static final class RunnerException extends Exception {
     private final String code;
     private final String input;
 

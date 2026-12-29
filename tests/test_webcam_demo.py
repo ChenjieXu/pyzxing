@@ -1,3 +1,7 @@
+from unittest.mock import MagicMock
+
+import pytest
+
 from scripts import webcam_demo
 
 
@@ -129,3 +133,54 @@ def test_run_demo_reports_unavailable_camera():
         raise AssertionError("run_demo should reject an unavailable camera")
 
     assert capture.released
+
+
+def test_main_defaults_to_one_shot(monkeypatch):
+    cv = FakeCV(FakeCapture(["frame"]), [27])
+    reader = FakeReader([])
+    monkeypatch.setattr(webcam_demo, "_load_cv2", lambda: cv)
+    monkeypatch.setattr(webcam_demo, "BarCodeReader", lambda: reader)
+
+    webcam_demo.main([])
+
+    assert [frame for frame, _ in reader.calls] == ["rgb:frame"]
+
+
+def test_main_reuses_one_session_for_rgb_frames(monkeypatch):
+    cv = FakeCV(FakeCapture(["first", "second"]), [-1, 27])
+    factory = MagicMock()
+    session = FakeReader([])
+    context = factory.return_value.session.return_value
+    context.__enter__.return_value = session
+    monkeypatch.setattr(webcam_demo, "_load_cv2", lambda: cv)
+    monkeypatch.setattr(webcam_demo, "BarCodeReader", factory)
+
+    webcam_demo.main([
+        "--session", "--jar-path", "my runner.jar", "--interval", "0",
+        "--camera", "1", "--single", "--no-try-harder", "--possible-formats", "QR_CODE",
+    ])
+
+    factory.assert_called_once_with(jar_path="my runner.jar")
+    factory.return_value.session.assert_called_once_with()
+    assert cv.camera == 1
+    hints = {"multi": False, "try_harder": False, "possible_formats": ["QR_CODE"]}
+    assert session.calls == [("rgb:first", hints), ("rgb:second", hints)]
+    context.__exit__.assert_called_once_with(None, None, None)
+
+
+def test_main_closes_session_and_camera_on_decode_error(monkeypatch, capsys):
+    cv = FakeCV(FakeCapture(["frame"]), [])
+    factory = MagicMock()
+    context = factory.return_value.session.return_value
+    context.__enter__.return_value.decode_array.side_effect = RuntimeError("decode failed")
+    monkeypatch.setattr(webcam_demo, "_load_cv2", lambda: cv)
+    monkeypatch.setattr(webcam_demo, "BarCodeReader", factory)
+
+    with pytest.raises(SystemExit) as exc:
+        webcam_demo.main(["--session"])
+
+    assert exc.value.code == 1
+    assert "decode failed" in capsys.readouterr().err
+    assert cv.capture.released and cv.destroyed
+    context.__exit__.assert_called_once()
+    assert context.__exit__.call_args.args[0] is RuntimeError

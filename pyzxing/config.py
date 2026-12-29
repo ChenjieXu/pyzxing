@@ -14,14 +14,13 @@ class Config:
     MIN_PYTHON_VERSION = '>=3.8.0'
     
     # pyzxing Runner / ZXing settings
-    RUNNER_VERSION = '1.2.2'
-    DEFAULT_ZXING_VERSION = '3.5.4'
+    RUNNER_VERSION = '1.3.0'
+    DEFAULT_ZXING_VERSION = '3.6.0'
     JAR_RELEASE_VERSION = RUNNER_VERSION
     JAR_URL_PREFIX = "https://github.com/ChenjieXu/pyzxing/releases/download/v{version}/"
-    JAR_FILENAME = "pyzxing-runner-1.2.2-zxing-3.5.4.jar"
-    # PRE-RELEASE GATE: replace both placeholders from the canonical draft asset.
-    JAR_SHA256 = "a132a7762297e66d92683c6c5d2ef135a05f8be382798be6e7fa39254f0b5455"
-    RUNNER_SOURCE_COMMIT = "1792fa369a923fb133e98e62b160423a4367998d"
+    JAR_FILENAME = "pyzxing-runner-1.3.0-zxing-3.6.0.jar"
+    JAR_SHA256 = "f4a195f4061b27ca803bc0caa490616ac934042686949a52c473fd7d98a76e8f"
+    RUNNER_SOURCE_COMMIT = "05d5fb1dae643b7887635191b5deb6397e1f105e"
     
     # Performance settings
     PARALLEL_THRESHOLD = 3  # Files below this count use sequential processing

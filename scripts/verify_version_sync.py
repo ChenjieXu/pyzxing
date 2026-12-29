@@ -7,8 +7,6 @@ import argparse
 import ast
 import re
 from pathlib import Path
-from typing import Dict
-
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -16,7 +14,7 @@ SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 JINJA_SET_RE = re.compile(r'^\{% set ([a-z0-9_]+) = "([^"]*)" %\}(?:\s*\{#.*#\})?$')
 
 
-def read_conda_variables(path: Path) -> Dict[str, str]:
+def read_conda_variables(path: Path) -> dict[str, str]:
     variables = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         match = JINJA_SET_RE.fullmatch(line.strip())
@@ -25,14 +23,14 @@ def read_conda_variables(path: Path) -> Dict[str, str]:
     return variables
 
 
-def require_equal(label: str, values: Dict[str, str]) -> None:
+def require_equal(label: str, values: dict[str, str]) -> None:
     unique = set(values.values())
     if len(unique) != 1:
         details = ", ".join(f"{name}={value!r}" for name, value in values.items())
         raise ValueError(f"{label} is not synchronized: {details}")
 
 
-def evaluate_constant(node: ast.AST, values: Dict[str, str]) -> str:
+def evaluate_constant(node: ast.AST, values: dict[str, str]) -> str:
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value
     if isinstance(node, ast.Name) and node.id in values:
@@ -49,7 +47,7 @@ def evaluate_constant(node: ast.AST, values: Dict[str, str]) -> str:
     raise ValueError(f"unsupported configuration expression: {ast.dump(node)}")
 
 
-def read_python_constants(path: Path, class_name: str = "") -> Dict[str, str]:
+def read_python_constants(path: Path, class_name: str = "") -> dict[str, str]:
     module = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     statements = module.body
     if class_name:
@@ -65,7 +63,7 @@ def read_python_constants(path: Path, class_name: str = "") -> Dict[str, str]:
             raise ValueError(f"{path} does not define {class_name}")
         statements = class_node.body
 
-    values = {}
+    values: dict[str, str] = {}
     for statement in statements:
         if not isinstance(statement, (ast.Assign, ast.AnnAssign)):
             continue
@@ -131,8 +129,10 @@ def main() -> int:
     if missing:
         raise ValueError(f"conda-recipe/meta.yaml is missing variables: {', '.join(missing)}")
     required_recipe_lines = {
-        "url: https://github.com/ChenjieXu/pyzxing/releases/download/"
-        "v{{ runner_version }}/{{ runner_filename }}",
+        (
+            "url: https://github.com/ChenjieXu/pyzxing/releases/download/"
+            "v{{ runner_version }}/{{ runner_filename }}"
+        ),
         "fn: {{ runner_filename }}",
         "sha256: {{ runner_sha256 }}",
         "{{ PYTHON }} -m pip install ./source --no-deps --no-build-isolation -vv",

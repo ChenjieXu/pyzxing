@@ -19,6 +19,7 @@ def test_reader_initialization_is_lazy(monkeypatch, tmp_path):
 def test_reader_uses_valid_cached_jar(monkeypatch, tmp_path):
     monkeypatch.delenv("PYZXING_TEST_JAR", raising=False)
     monkeypatch.delenv("CONDA_PREFIX", raising=False)
+    monkeypatch.setattr(Config, "JAR_SHA256", "a" * 64)
     cached_jar = tmp_path / Config.JAR_FILENAME
     cached_jar.write_bytes(b"fixture jar")
     monkeypatch.setattr("pyzxing.utils.sha256", lambda path: Config.JAR_SHA256)
@@ -30,6 +31,7 @@ def test_reader_uses_valid_cached_jar(monkeypatch, tmp_path):
 def test_reader_downloads_into_isolated_cache(monkeypatch, tmp_path):
     monkeypatch.delenv("PYZXING_TEST_JAR", raising=False)
     monkeypatch.delenv("CONDA_PREFIX", raising=False)
+    monkeypatch.setattr(Config, "JAR_SHA256", "a" * 64)
     expected = tmp_path / Config.JAR_FILENAME
 
     def fake_download(fname, origin, cache_dir, **kwargs):
@@ -50,12 +52,12 @@ def test_missing_java_has_actionable_error(monkeypatch, tmp_path):
 
 
 def test_runner_release_coordinates_are_versioned():
-    assert Config.RUNNER_VERSION == "1.2.2"
-    assert Config.DEFAULT_ZXING_VERSION == "3.5.4"
-    assert Config.JAR_FILENAME == "pyzxing-runner-1.2.2-zxing-3.5.4.jar"
+    assert Config.RUNNER_VERSION == "1.3.0"
+    assert Config.DEFAULT_ZXING_VERSION == "3.6.0"
+    assert Config.JAR_FILENAME == "pyzxing-runner-1.3.0-zxing-3.6.0.jar"
     assert Config.get_jar_url() == (
-        "https://github.com/ChenjieXu/pyzxing/releases/download/v1.2.2/"
-        "pyzxing-runner-1.2.2-zxing-3.5.4.jar"
+        "https://github.com/ChenjieXu/pyzxing/releases/download/v1.3.0/"
+        "pyzxing-runner-1.3.0-zxing-3.6.0.jar"
     )
 
 
@@ -145,3 +147,12 @@ def test_reader_rejects_tampered_interpreter_prefix_runner(
     )
     with pytest.raises(DecodeError, match="Installed Runner SHA-256 mismatch"):
         reader._ensure_jar()
+
+
+def test_unpublished_reader_never_touches_the_network(tmp_path, monkeypatch):
+    monkeypatch.setattr(Config, "JAR_SHA256", "0" * 64)
+    monkeypatch.setattr("pyzxing.reader.get_file", lambda *a, **k: pytest.fail("download"))
+    reader = BarCodeReader(cache_dir=tmp_path / "cache", build_dir=tmp_path, java_command="java")
+    with pytest.raises(DecodeError, match="jar_path"):
+        reader._ensure_jar()
+    assert not (tmp_path / "cache").exists()

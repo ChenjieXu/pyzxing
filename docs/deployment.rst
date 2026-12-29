@@ -1,53 +1,99 @@
 Deployment
 ==========
 
-Runner cache
-------------
+Choose a Runner
+---------------
 
-The PyPI package downloads its versioned Runner on first use and stores it in a
-platform-appropriate user cache. Concurrent writers use a lock and the final
-file is accepted only after checksum verification.
+Use a pyzxing Runner built for your Python package. It combines ZXing with
+the command protocol and result schema that the Python reader expects.
+The upstream ``core`` and ``javase`` JARs alone lack that protocol.
 
-For deterministic deployments, download the Runner from the matching GitHub
-Release and pass its path explicitly:
+The first decode or session startup resolves the JAR in this order.
+
+#. An explicit ``jar_path``.
+#. The matching Maven output in ``java-runner/target`` or a custom ``build_dir``.
+#. A matching JAR installed under ``sys.prefix/share/pyzxing/runner``.
+#. The user cache or an automatic, verified download from the
+   `v1.3.0 release <https://github.com/ChenjieXu/pyzxing/releases/tag/v1.3.0>`_.
+
+Installed and cached release assets use the package's SHA-256.
+Explicit paths and local
+builds run as supplied. Select them from a trusted source and verify them
+during deployment. An invalid explicit path is an error.
+
+Offline use
+-----------
+
+Download the Runner and checksum from the v1.3.0 release and verify the
+JAR before copying it to the offline machine. Alternatively, follow the
+optional build in :doc:`installation`. This example uses the Maven output
+from the source root.
 
 .. code-block:: python
 
-   reader = BarCodeReader(jar_path="/opt/pyzxing/pyzxing-runner.jar")
+   from pathlib import Path
+   from pyzxing import BarCodeReader
+
+   jar = Path("java-runner/target/pyzxing-runner-1.3.0-zxing-3.6.0.jar")
+   reader = BarCodeReader(jar_path=jar)
+   print(reader.decode("src/resources/code39.png")[0].get("text"))
+
+The expected result is ``TEST-SHEET``. For a deployment outside the
+checkout, change the JAR and image paths to match the destination.
+A locally supplied JAR still requires Java 17 or newer.
+
+Runner cache
+------------
+
+For published PyPI installations, the default cache is
+``~/.local/pyzxing`` on Linux and macOS and ``%LOCALAPPDATA%\pyzxing``
+on Windows. Use ``BarCodeReader(cache_dir=...)`` to change it. The
+application needs write access for downloads and the cache lock.
+A read-only deployment can use an explicit JAR path.
 
 PyInstaller
 -----------
 
-Bundle the Runner as data and locate it through ``sys._MEIPASS`` at runtime:
+Bundle a verified Runner as a data file alongside your application. In
+this example, copy the JAR to ``runner/pyzxing-runner.jar`` next to
+``app.py`` before building.
 
 .. code-block:: console
 
-   pyinstaller --add-data "/path/to/pyzxing-runner.jar:runner" app.py
+   pyinstaller --add-data "runner/pyzxing-runner.jar:runner" app.py
 
-Use ``;runner`` instead of ``:runner`` on Windows.
+In ``app.py``, resolve the file relative to the bundle directory.
 
 .. code-block:: python
 
    import sys
    from pathlib import Path
-
    from pyzxing import BarCodeReader
 
    bundle_dir = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
-   runner_jar = next((bundle_dir / "runner").glob("*.jar"))
-   reader = BarCodeReader(jar_path=runner_jar)
+   reader = BarCodeReader(jar_path=bundle_dir / "runner" / "pyzxing-runner.jar")
+
+Make sure the target machine can run Java. Test the frozen executable
+from a different working directory to catch relative path assumptions.
 
 Containers
 ----------
 
-Install a Java 17 runtime in the image and warm the Runner cache during the
-image build, or copy a verified Runner into the image and use ``jar_path``.
-Applications should keep the cache directory writable when relying on automatic
-download.
+Install Java in the runtime image and copy the Runner alongside the
+application. Use an absolute ``jar_path`` and a known sample to test the
+final image. Each session keeps a JVM running. Close sessions on worker
+shutdown and measure memory use before raising the number of workers.
 
 Webcam example
 --------------
 
-``scripts/webcam_demo.py`` periodically samples frames and calls
-``decode_array()``. It is a demonstration of the one-shot API, not a persistent
-streaming JVM service.
+From the source root, install OpenCV and start the demo.
+
+.. code-block:: console
+
+   python -m pip install opencv-python
+   python -m scripts.webcam_demo --session --interval 0 --camera 0
+
+Press ``q`` or Esc to close the preview. Use ``--interval 0.5`` to sample
+at most twice per second. The demo defaults to one-shot decoding without
+``--session``. Use ``--jar-path`` to select the Runner explicitly.

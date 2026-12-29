@@ -44,6 +44,17 @@ class PyzxingRunnerTest {
   Path tempDirectory;
 
   @Test
+  void retryOnlyAppliesAfterAMissAndMustRespectFormatHints() throws Exception {
+    String uri = writeBarcode("code.png", "initial", BarcodeFormat.QR_CODE,
+        240, 240, "UTF-8").toUri().toASCIIString();
+    RunResult result = run(uri, "--auto-retry");
+    assertEquals("initial", result.record().path("text").asText());
+    assertFalse(result.record().path("metadata").has("pure_qr_retry"));
+    assertEquals(2, run(uri, "--auto-retry", "--pure-barcode").exitCode());
+    assertEquals(2, run(uri, "--possible-formats", "DATA_MATRIX", "--auto-retry").exitCode());
+  }
+
+  @Test
   void emitsStrictOneLineJsonForEscapedUnicodeAndControlCharacters() throws Exception {
     String payload = "第一行\n第二行\u0000雪";
     Path image = writeBarcode(

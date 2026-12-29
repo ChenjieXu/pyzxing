@@ -10,7 +10,6 @@ on:
       release_tag:
         description: Existing tag and draft GitHub release to publish
         required: true
-        default: v1.2.2
         type: string
 
 permissions:
@@ -205,7 +204,7 @@ jobs:
           python -m ruff check .
 
       - name: Verify durable issue evidence
-        run: python scripts/verify_release_evidence.py
+        run: python scripts/verify_release_evidence.py --jar "$PYZXING_TEST_JAR"
 
       - name: Build and verify Python distributions
         env:
@@ -267,10 +266,14 @@ jobs:
           test "$(find dist -maxdepth 1 -type f | wc -l)" = "2"
           python -m venv .venv-release-wheel
           .venv-release-wheel/bin/python -m pip install dist/*.whl
-          .venv-release-wheel/bin/python -I -c "import os; from pyzxing import BarCodeReader; results=BarCodeReader(jar_path=os.environ['PYZXING_TEST_JAR']).decode(os.environ['DECODE_FIXTURE']); assert results, results"
+          .venv-release-wheel/bin/python -I -c "import os; from pyzxing import BarCodeReader; results=BarCodeReader(jar_path=os.environ['PYZXING_TEST_JAR']).decode(os.environ['DECODE_FIXTURE']); assert any(r.get('text') for r in results), results"
+          .venv-release-wheel/bin/pyzxing doctor --json --jar-path "$PYZXING_TEST_JAR"
+          .venv-release-wheel/bin/pyzxing decode "$DECODE_FIXTURE" --session --json --jar-path "$PYZXING_TEST_JAR" > /dev/null
           python -m venv .venv-release-sdist
           .venv-release-sdist/bin/python -m pip install dist/*.tar.gz
-          .venv-release-sdist/bin/python -I -c "import os; from pyzxing import BarCodeReader; results=BarCodeReader(jar_path=os.environ['PYZXING_TEST_JAR']).decode(os.environ['DECODE_FIXTURE']); assert results, results"
+          .venv-release-sdist/bin/python -I -c "import os; from pyzxing import BarCodeReader; results=BarCodeReader(jar_path=os.environ['PYZXING_TEST_JAR']).decode(os.environ['DECODE_FIXTURE']); assert any(r.get('text') for r in results), results"
+          .venv-release-sdist/bin/pyzxing doctor --json --jar-path "$PYZXING_TEST_JAR"
+          .venv-release-sdist/bin/pyzxing decode "$DECODE_FIXTURE" --session --json --jar-path "$PYZXING_TEST_JAR" > /dev/null
 
       - name: Preserve verified Python distribution bytes for publication
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -337,9 +340,9 @@ jobs:
             --output-folder "$CONDA_OUTPUT_DIR"
           test -f "$PACKAGE_PATH"
           conda create --yes --name pyzxing-conda-prepublish \
-            python=3.13 numpy joblib openjdk=17
+            python=3.13 numpy openjdk=17
           conda install --yes --name pyzxing-conda-prepublish "$PACKAGE_PATH"
-          conda run --name pyzxing-conda-prepublish python -c "from pathlib import Path; import os; from pyzxing import BarCodeReader; root = Path(os.environ['CONDA_PREFIX']) / 'share' / 'pyzxing'; results = BarCodeReader().decode(root / 'test-data' / 'qrcode.png'); assert any(result.get('text') or result.get('raw') for result in results), results"
+          conda run --name pyzxing-conda-prepublish python -I -c "from pathlib import Path; import sys; from pyzxing import BarCodeReader; root = Path(sys.prefix) / 'share' / 'pyzxing'; reader = BarCodeReader(); results = reader.decode(root / 'test-data' / 'qrcode.png'); assert Path(reader.lib_path).parent == root / 'runner'; assert any(r.get('text') for r in results), results"
           test "$(sha256sum conda-recipe/meta.yaml | cut -d' ' -f1)" = "$COMMITTED_RECIPE_SHA256"
           git diff --exit-code -- conda-recipe
 

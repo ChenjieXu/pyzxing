@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import base64
 import binascii
 import glob
@@ -10,14 +12,12 @@ import shutil
 import subprocess
 import sys
 import uuid
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from pathlib import Path
-
-from joblib import Parallel, delayed
 
 from .config import Config
 from .platform_utils import PlatformUtils
 from .utils import get_file, sha256
-
 
 _SCHEMA_VERSION = 1
 _REQUIRED_RECORD_FIELDS = {
@@ -55,6 +55,7 @@ _ERROR_CODES = {
     "INTERNAL_ERROR",
 }
 _METADATA_TYPES = {
+    "pure_qr_retry": bool,
     "orientation": int,
     "character_set": str,
     "error_correction_level": str,
@@ -128,46 +129,58 @@ class BarCodeReader:
                 "Java was not found. Install JDK 17 and ensure 'java' is on PATH."
             )
 
-    def _ensure_jar(self):
+    def _runner_candidate(self):
+        """Inspect the search order without fetching or executing any artifact."""
         if self.lib_path:
-            if not osp.isfile(self.lib_path):
-                raise FileNotFoundError(f"ZXing JAR not found: {self.lib_path}")
-            return self.lib_path
-
-        os.makedirs(self.cache_dir, exist_ok=True)
-        built_jar = osp.join(self.build_dir, preset_jar_filename)
-        if osp.isfile(built_jar):
-            self.lib_path = built_jar
-            return self.lib_path
-
-        installed_jar = osp.join(
-            osp.abspath(osp.expanduser(sys.prefix)),
-            "share",
-            "pyzxing",
-            "runner",
+            return "explicit", self.lib_path
+        built = osp.join(self.build_dir, preset_jar_filename)
+        if osp.isfile(built):
+            return "build", built
+        installed = osp.join(
+            osp.abspath(osp.expanduser(sys.prefix)), "share", "pyzxing", "runner",
             preset_jar_filename,
         )
-        if osp.isfile(installed_jar):
-            actual_sha256 = sha256(installed_jar)
-            if actual_sha256 != Config.JAR_SHA256:
+        if osp.isfile(installed):
+            return "installed", installed
+        return "cache", osp.join(osp.expanduser(self.cache_dir), preset_jar_filename)
+
+    def _ensure_jar(self):
+        source, path = self._runner_candidate()
+        if source == "cache":
+            if Config.JAR_SHA256 == "0" * 64:
+                raise DecodeError(
+                    "This development build has no published Runner. Build it with "
+                    "./mvnw -f java-runner/pom.xml clean verify or pass jar_path."
+                )
+            path = get_file(
+                preset_jar_filename, preset_jar_url, self.cache_dir,
+                expected_sha256=Config.JAR_SHA256, timeout=self.timeout,
+            )
+        elif source == "installed":
+            actual = sha256(path)
+            if actual != Config.JAR_SHA256:
                 raise DecodeError(
                     "Installed Runner SHA-256 mismatch: expected "
-                    f"{Config.JAR_SHA256}, got {actual_sha256}: {installed_jar}"
+                    f"{Config.JAR_SHA256}, got {actual}: {path}"
                 )
-            self.lib_path = installed_jar
-            return self.lib_path
+        elif not osp.isfile(path):
+            raise FileNotFoundError(f"ZXing JAR not found: {path}")
+        self.lib_path = path
+        return path
 
-        self.lib_path = get_file(
-            preset_jar_filename,
-            preset_jar_url,
-            self.cache_dir,
-            expected_sha256=Config.JAR_SHA256,
-            timeout=self.timeout,
-        )
-        return self.lib_path
+    def session(self):
+        """Return a context manager for repeated decoding in one JVM.
+
+        Use ``with reader.session() as stream:`` with a session-capable Runner.
+        The stream accepts files, encoded images and raw NumPy frames. Each
+        request uses the reader timeout. Leaving the context stops the JVM.
+        """
+        from .session import open_session
+
+        return open_session(self)
 
     def decode(self, filename_pattern, *, multi=True, try_harder=True,
-               pure_barcode=False, character_set=None, possible_formats=None):
+               pure_barcode=False, character_set=None, possible_formats=None, auto_retry=False):
         """Decode every file matching a path or glob pattern.
 
         :param filename_pattern: Input path or glob pattern.
@@ -175,6 +188,7 @@ class BarCodeReader:
         :param try_harder: Ask ZXing to spend more effort locating barcodes.
         :param pure_barcode: Treat each input as a clean monochrome barcode.
         :param character_set: Optional ZXing character-set hint.
+        :param auto_retry: Retry a miss once as a clean, single QR symbol.
         :param possible_formats: Optional iterable of ZXing format names.
         :return: One flat list containing every decoded barcode dictionary.
         :raises TypeError: If a decode hint has an unsupported type.
@@ -184,39 +198,45 @@ class BarCodeReader:
         :raises DecodeTimeoutError: If a Runner process times out.
         :raises DecodeError: If the Runner or protocol reports a failure.
         """
-        if not filename_pattern:
-            raise ValueError("filename_pattern must be a non-empty path or glob")
-
-        hints = _validate_hints(
+        args = _hint_args(
             multi=multi,
             try_harder=try_harder,
             pure_barcode=pure_barcode,
             character_set=character_set,
             possible_formats=possible_formats,
+            auto_retry=auto_retry,
         )
-        filenames = sorted(glob.glob(osp.abspath(osp.expanduser(filename_pattern))))
-        if not filenames:
-            raise FileNotFoundError(f"No files found: {filename_pattern}")
+        filenames = _input_files(filename_pattern)
+        jar_path = self._ensure_jar()
+        workers = self.max_workers
+        if workers < 0:
+            # Preserve negative n_jobs semantics for existing callers.
+            workers = max(1, (os.cpu_count() or 1) + 1 + workers)
+        if len(filenames) <= Config.PARALLEL_THRESHOLD or workers == 1:
+            return [
+                barcode for filename in filenames
+                for barcode in self._decode(filename, jar_path, args)
+            ]
 
-        for filename in filenames:
-            size = osp.getsize(filename)
-            if size > Config.MAX_FILE_SIZE:
-                raise FileTooLargeError(
-                    f"Input exceeds {Config.MAX_FILE_SIZE} bytes: {filename} ({size} bytes)"
-                )
-
-        if len(filenames) <= Config.PARALLEL_THRESHOLD:
-            decoded = [self._decode(filename, **hints) for filename in filenames]
-        else:
-            jobs = min(self.max_workers, len(filenames))
-            decoded = Parallel(n_jobs=jobs)(
-                delayed(self._decode)(filename, **hints) for filename in filenames
-            )
-
+        # Java does the CPU work. Keep only one outstanding task per worker,
+        # and store completed files by index so slow images never block dispatch.
+        jobs = min(workers, len(filenames))
+        decoded: list[list] = [[] for _ in filenames]
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            pending: dict[Future, int] = {}
+            index = 0
+            while index < len(filenames) or pending:
+                while index < len(filenames) and len(pending) < jobs:
+                    task = pool.submit(self._decode, filenames[index], jar_path, args)
+                    pending[task] = index
+                    index += 1
+                done, _ = wait(pending, return_when=FIRST_COMPLETED)
+                for task in done:
+                    decoded[pending.pop(task)] = task.result()
         return [barcode for file_results in decoded for barcode in file_results]
 
     def decode_array(self, array, *, multi=True, try_harder=True,
-                     pure_barcode=False, character_set=None, possible_formats=None):
+                     pure_barcode=False, character_set=None, possible_formats=None, auto_retry=False):
         """Decode a grayscale or RGB NumPy array through a temporary PNG.
 
         OpenCV is imported only when this method is called. Decode hints and
@@ -227,6 +247,7 @@ class BarCodeReader:
         :param try_harder: Ask ZXing to spend more effort locating barcodes.
         :param pure_barcode: Treat the input as a clean monochrome barcode.
         :param character_set: Optional ZXing character-set hint.
+        :param auto_retry: Retry a miss once as a clean, single QR symbol.
         :param possible_formats: Optional iterable of ZXing format names.
         :return: One flat list containing decoded barcode dictionaries.
         :raises ImportError: If OpenCV is not installed.
@@ -236,7 +257,7 @@ class BarCodeReader:
         try:
             import cv2 as cv
         except ImportError:
-            logging.error("OpenCV not installed. Install opencv-python to use decode_array().")
+            logging.getLogger(__name__).error("OpenCV not installed. Install opencv-python to use decode_array().")
             raise
 
         temp_dir = Config.get_temp_dir()
@@ -253,32 +274,19 @@ class BarCodeReader:
                 pure_barcode=pure_barcode,
                 character_set=character_set,
                 possible_formats=possible_formats,
+                auto_retry=auto_retry,
             )
         finally:
             if osp.exists(filename):
                 os.remove(filename)
 
-    def _decode(self, filename, *, multi, try_harder, pure_barcode,
-                character_set, possible_formats):
-        jar_path = self._ensure_jar()
+    def _decode(self, filename, jar_path, args):
         file_uri = Path(filename).resolve().as_uri()
-        command = [self.java_command, '-jar', jar_path, file_uri]
-        if multi:
-            command.append('--multi')
-        if try_harder:
-            command.append('--try-harder')
-        if pure_barcode:
-            command.append('--pure-barcode')
-        if character_set is not None:
-            command.extend(['--character-set', character_set])
-        if possible_formats is not None:
-            command.extend(['--possible-formats', possible_formats])
-
+        command = [self.java_command, '-Djava.awt.headless=true', '-jar', jar_path, file_uri, *args]
         try:
             process = subprocess.run(
                 command,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
+                capture_output=True,
                 timeout=self.timeout,
                 check=False,
                 env=PlatformUtils.get_process_environment(),
@@ -293,10 +301,27 @@ class BarCodeReader:
         return _parse_jsonl_process(process, file_uri)
 
 
-def _validate_hints(*, multi, try_harder, pure_barcode, character_set,
-                    possible_formats):
+def _input_files(filename_pattern):
+    if not filename_pattern:
+        raise ValueError("filename_pattern must be a non-empty path or glob")
+    filenames = sorted(glob.glob(osp.abspath(osp.expanduser(filename_pattern))))
+    if not filenames:
+        raise FileNotFoundError(f"No files found: {filename_pattern}")
+
+    for filename in filenames:
+        size = osp.getsize(filename)
+        if size > Config.MAX_FILE_SIZE:
+            raise FileTooLargeError(
+                f"Input exceeds {Config.MAX_FILE_SIZE} bytes: {filename} ({size} bytes)"
+            )
+    return filenames
+
+
+def _hint_args(*, multi=True, try_harder=True, pure_barcode=False,
+               character_set=None, possible_formats=None, auto_retry=False):
     for name, value in (
         ("multi", multi),
+        ("auto_retry", auto_retry),
         ("try_harder", try_harder),
         ("pure_barcode", pure_barcode),
     ):
@@ -329,13 +354,23 @@ def _validate_hints(*, multi, try_harder, pure_barcode, character_set,
         except UnicodeEncodeError as exc:
             raise ValueError("possible_formats must contain ASCII format names") from exc
 
-    return {
-        "multi": multi,
-        "try_harder": try_harder,
-        "pure_barcode": pure_barcode,
-        "character_set": character_set,
-        "possible_formats": possible_formats,
-    }
+    args = []
+    if auto_retry:
+        if pure_barcode or (possible_formats is not None and
+                            "QR_CODE" not in {v.strip().upper() for v in possible_formats.split(",")}):
+            raise ValueError("auto_retry requires QR_CODE enabled and pure_barcode=False")
+        args.append("--auto-retry")
+    if multi:
+        args.append('--multi')
+    if try_harder:
+        args.append('--try-harder')
+    if pure_barcode:
+        args.append('--pure-barcode')
+    if character_set is not None:
+        args.extend(['--character-set', character_set])
+    if possible_formats is not None:
+        args.extend(['--possible-formats', possible_formats])
+    return args
 
 
 def _parse_jsonl_process(process, expected_input):
@@ -385,12 +420,17 @@ def _load_jsonl(stdout, returncode, stderr):
         raise _protocol_error(
             "stdout is not valid UTF-8", returncode, stderr
         ) from exc
-    lines = output.splitlines()
-    if not lines:
+    if not output:
         raise _protocol_error("stdout contained zero records", returncode, stderr)
 
+    # Unicode line separators are legal inside JSON strings. Only LF frames records.
+    lines = output.split("\n")
+    if lines[-1] == "":
+        lines.pop()
     records = []
     for line_number, line in enumerate(lines, start=1):
+        if line.endswith("\r"):
+            line = line[:-1]
         if not line:
             raise _protocol_error(
                 f"line {line_number} is empty", returncode, stderr
@@ -433,13 +473,13 @@ def _validate_record(record, expected_input):
             "Runner protocol violation: missing fields " + ", ".join(missing)
         )
     schema_version = record["schema_version"]
-    if isinstance(schema_version, bool) or schema_version != _SCHEMA_VERSION:
+    if type(schema_version) is not int or schema_version != _SCHEMA_VERSION:
         raise DecodeError(
             f"Runner protocol violation: unsupported schema_version {schema_version!r}"
         )
 
     status = record["status"]
-    if status not in {"ok", "not_found", "error"}:
+    if not isinstance(status, str) or status not in {"ok", "not_found", "error"}:
         raise DecodeError(f"Runner protocol violation: invalid status {status!r}")
 
     input_value = record["input"]
@@ -450,37 +490,13 @@ def _validate_record(record, expected_input):
             "Runner protocol violation: input does not match the requested URI"
         )
 
-    if status == "ok":
-        _validate_ok_record(record)
-    else:
+    if status != "ok":
         _validate_empty_result_record(record)
         if status == "not_found" and record["error"] is not None:
             raise DecodeError("Runner protocol violation: not_found error must be null")
         if status == "error":
             _validate_error(record["error"])
     return record
-
-
-def _validate_ok_record(record):
-    for field in ("input", "format", "type", "text", "parsed_text"):
-        if not isinstance(record[field], str):
-            raise DecodeError(f"Runner protocol violation: {field} must be a string")
-    for field in ("format", "type"):
-        try:
-            record[field].encode("ascii", errors="strict")
-        except UnicodeEncodeError as exc:
-            raise DecodeError(
-                f"Runner protocol violation: {field} must contain ASCII"
-            ) from exc
-
-    _decode_optional_base64(record["raw_bytes_base64"], "raw_bytes_base64")
-    _decode_byte_segments(record["byte_segments_base64"])
-    _validate_num_bits(record["num_bits"])
-    _validate_points(record["points"])
-    _validate_orientation(record["orientation"], record["orientation_source"])
-    _validate_metadata(record["metadata"])
-    if record["error"] is not None:
-        raise DecodeError("Runner protocol violation: ok error must be null")
 
 
 def _validate_empty_result_record(record):
@@ -511,7 +527,7 @@ def _validate_error(error):
         raise DecodeError(
             "Runner protocol violation: error must contain only code and message"
         )
-    if error["code"] not in _ERROR_CODES:
+    if not isinstance(error["code"], str) or error["code"] not in _ERROR_CODES:
         raise DecodeError(
             f"Runner protocol violation: unsupported error code {error['code']!r}"
         )
@@ -576,11 +592,11 @@ def _validate_points(points):
 
 def _validate_orientation(orientation, source):
     if orientation is not None and (
-            isinstance(orientation, bool) or orientation not in _ORIENTATIONS):
+            type(orientation) is not int or orientation not in _ORIENTATIONS):
         raise DecodeError(
             "Runner protocol violation: orientation must be 0/90/180/270 or null"
         )
-    if source not in _ORIENTATION_SOURCES:
+    if not isinstance(source, str) or source not in _ORIENTATION_SOURCES:
         raise DecodeError(
             f"Runner protocol violation: invalid orientation_source {source!r}"
         )
@@ -616,17 +632,33 @@ def _validate_metadata(metadata):
 
 
 def _map_ok_record(record):
-    text = record["text"]
-    parsed_text = record["parsed_text"]
+    for field in ("input", "format", "type", "text", "parsed_text"):
+        if not isinstance(record[field], str):
+            raise DecodeError(f"Runner protocol violation: {field} must be a string")
+    _validate_num_bits(record["num_bits"])
+    _validate_points(record["points"])
+    _validate_orientation(record["orientation"], record["orientation_source"])
+    if record["error"] is not None:
+        raise DecodeError("Runner protocol violation: ok error must be null")
+    try:
+        barcode_format = record["format"].encode("ascii")
+        barcode_type = record["type"].encode("ascii")
+        raw = record["text"].encode("utf-8")
+        parsed = record["parsed_text"].encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise DecodeError(
+            "Runner protocol violation: expected ASCII format/type and UTF-8 text"
+        ) from exc
+
     return {
         "filename": record["input"].encode("utf-8", errors="strict"),
-        "format": record["format"].encode("ascii", errors="strict"),
-        "type": record["type"].encode("ascii", errors="strict"),
-        "raw": text.encode("utf-8", errors="strict"),
-        "parsed": parsed_text.encode("utf-8", errors="strict"),
+        "format": barcode_format,
+        "type": barcode_type,
+        "raw": raw,
+        "parsed": parsed,
         "points": [tuple(point) for point in record["points"]],
-        "text": text,
-        "parsed_text": parsed_text,
+        "text": record["text"],
+        "parsed_text": record["parsed_text"],
         "raw_bytes": _decode_optional_base64(
             record["raw_bytes_base64"], "raw_bytes_base64"
         ),

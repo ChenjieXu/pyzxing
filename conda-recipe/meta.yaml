@@ -1,10 +1,10 @@
 {% set name = "pyzxing" %}
-{% set version = "1.2.2" %}
-{% set runner_version = "1.2.2" %}
-{% set zxing_version = "3.5.4" %}
-{% set runner_filename = "pyzxing-runner-1.2.2-zxing-3.5.4.jar" %}
-{% set runner_sha256 = "a132a7762297e66d92683c6c5d2ef135a05f8be382798be6e7fa39254f0b5455" %}
-{% set runner_source_commit = "1792fa369a923fb133e98e62b160423a4367998d" %}
+{% set version = "1.3.0" %}
+{% set runner_version = "1.3.0" %}
+{% set zxing_version = "3.6.0" %}
+{% set runner_filename = "pyzxing-runner-1.3.0-zxing-3.6.0.jar" %}
+{% set runner_sha256 = "f4a195f4061b27ca803bc0caa490616ac934042686949a52c473fd7d98a76e8f" %}
+{% set runner_source_commit = "05d5fb1dae643b7887635191b5deb6397e1f105e" %}
 
 package:
   name: {{ name|lower }}
@@ -20,6 +20,8 @@ source:
 
 build:
   noarch: python
+  entry_points:
+    - pyzxing = pyzxing.__main__:main
   number: 0
   script:
     - {{ PYTHON }} -m pip install ./source --no-deps --no-build-isolation -vv
@@ -34,7 +36,6 @@ requirements:
   run:
     - python >=3.8
     - numpy
-    - joblib
     - openjdk >=17,<18
 
 test:
@@ -45,7 +46,8 @@ test:
   commands:
     - pip check
     - java -version
-    - python -c "from pathlib import Path; import os; from pyzxing import BarCodeReader; root = Path(os.environ['CONDA_PREFIX']) / 'share' / 'pyzxing'; results = BarCodeReader().decode(root / 'test-data' / 'qrcode.png'); assert any(result.get('text') or result.get('raw') for result in results), results"
+    - pyzxing doctor --json
+    - python -I -c "from pathlib import Path; import sys; from pyzxing import BarCodeReader; root = Path(sys.prefix) / 'share' / 'pyzxing'; reader = BarCodeReader(); results = reader.decode(root / 'test-data' / 'qrcode.png'); assert Path(reader.lib_path).parent == root / 'runner'; assert any(r.get('text') for r in results), results"
 
 about:
   home: https://github.com/ChenjieXu/pyzxing

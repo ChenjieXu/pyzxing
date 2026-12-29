@@ -1,10 +1,12 @@
 """
 Performance tests.
 """
-import os
 import glob
+import os
 import time
+
 import pytest
+
 from pyzxing import DecodeError
 
 
@@ -35,8 +37,9 @@ class TestPerformance:
     
     def test_memory_usage(self, barcode_reader, sample_barcode_files):
         """Test memory usage is reasonable."""
-        import psutil
         import gc
+
+        import psutil
         
         process = psutil.Process()
         
@@ -60,7 +63,7 @@ class TestPerformance:
     def test_parallel_processing_matches_sequential(self, barcode_reader):
         """Parallel processing must preserve sequential decoding results."""
         # Compare the same set of inputs in both branches.
-        png_files = glob.glob('src/resources/*.png')
+        png_files = sorted(glob.glob('src/resources/*.png'))
         
         assert len(png_files) >= 2, "parallel test requires at least two PNG fixtures"
         
@@ -71,10 +74,8 @@ class TestPerformance:
 
         parallel_results = barcode_reader.decode('src/resources/*.png')
 
-        sequential_values = {item.get('parsed') for item in sequential_results}
-        parallel_values = {item.get('parsed') for item in parallel_results}
-        assert parallel_values == sequential_values
-    
+        assert parallel_results == sequential_results
+
     def test_large_file_handling(self, barcode_reader, temp_dir):
         """Test handling of large image files."""
         # Create a large dummy image file
@@ -103,41 +104,10 @@ class TestPerformance:
     
     def test_concurrent_access(self, barcode_reader, sample_barcode_files):
         """Test concurrent access to BarCodeReader."""
-        import threading
-        import queue
-        
-        results_queue = queue.Queue()
-        
-        def worker(file_path):
-            try:
-                result = barcode_reader.decode(file_path)
-                results_queue.put(('success', result))
-            except Exception as e:
-                results_queue.put(('error', str(e)))
-        
-        # Start multiple threads
-        threads = []
-        for i in range(3):
-            file_path = sample_barcode_files['qrcode']
-            thread = threading.Thread(target=worker, args=(file_path,))
-            threads.append(thread)
-            thread.start()
-        
-        # Wait for all threads to complete
-        for thread in threads:
-            thread.join()
-        
-        # Check results
-        success_count = 0
-        error_count = 0
-        
-        while not results_queue.empty():
-            status, result = results_queue.get()
-            if status == 'success':
-                success_count += 1
-            else:
-                error_count += 1
-        
-        # All operations should succeed
-        assert error_count == 0
-        assert success_count == 3
+        from concurrent.futures import ThreadPoolExecutor
+
+        image = sample_barcode_files["qrcode"]
+        with ThreadPoolExecutor(3) as pool:
+            results = list(pool.map(barcode_reader.decode, [image] * 3))
+        assert results[0][0]["text"]
+        assert results[0] == results[1] == results[2]

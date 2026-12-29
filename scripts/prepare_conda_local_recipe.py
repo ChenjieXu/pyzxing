@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Create a temporary conda recipe backed by an already-verified local JAR."""
 
 from __future__ import annotations
@@ -11,7 +10,6 @@ import shutil
 from pathlib import Path
 
 from verify_version_sync import ROOT, read_conda_variables, read_python_constants
-
 
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
