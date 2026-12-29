@@ -3,7 +3,7 @@
 [English](https://github.com/ChenjieXu/pyzxing) | [简体中文](https://github.com/ChenjieXu/pyzxing/blob/master/README_CN.md)
 
 [![CI](https://github.com/ChenjieXu/pyzxing/actions/workflows/ci-cd.yml/badge.svg?branch=master)](https://github.com/ChenjieXu/pyzxing/actions/workflows/ci-cd.yml)
-[![Documentation](https://readthedocs.org/projects/pyzxing/badge/?version=latest)](https://pyzxing.readthedocs.io/en/latest/)
+[![Documentation](https://readthedocs.org/projects/pyzxing/badge/?version=latest)](https://pyzxing.xiaolaohu.space/en/latest/)
 [![PyPI](https://img.shields.io/pypi/v/pyzxing)](https://pypi.org/project/pyzxing/)
 [![Python](https://img.shields.io/pypi/pyversions/pyzxing)](https://pypi.org/project/pyzxing/)
 [![Conda-forge](https://img.shields.io/conda/vn/conda-forge/pyzxing)](https://anaconda.org/conda-forge/pyzxing)
@@ -118,11 +118,11 @@ Leave retry off for general camera scenes.
 
 ## Examples and documentation
 
-Use the [stable manual](https://pyzxing.readthedocs.io/en/stable/) for the published package. The links below follow the [development version](https://pyzxing.readthedocs.io/en/latest/). For the legacy GUI and related tools, see the [project directory](https://chenjiexu.github.io/docs/en/).
+Use the [stable manual](https://pyzxing.xiaolaohu.space/en/stable/) for the published package. The links below follow the [development version](https://pyzxing.xiaolaohu.space/en/latest/). For the legacy GUI and related tools, see the [project directory](https://docs.xiaolaohu.space/en/).
 
-- [Measure recognition and latency](https://pyzxing.readthedocs.io/en/latest/benchmarks.html) on the sample set or your own labelled images.
-- [Installation](https://pyzxing.readthedocs.io/en/latest/installation.html) · [Usage and hints](https://pyzxing.readthedocs.io/en/latest/usage.html) · [Result fields](https://pyzxing.readthedocs.io/en/latest/results.html)
-- [API reference](https://pyzxing.readthedocs.io/en/latest/api.html) · [Deployment](https://pyzxing.readthedocs.io/en/latest/deployment.html) · [Troubleshooting](https://pyzxing.readthedocs.io/en/latest/troubleshooting.html)
+- [Measure recognition and latency](https://pyzxing.xiaolaohu.space/en/latest/benchmarks.html) on the sample set or your own labelled images.
+- [Installation](https://pyzxing.xiaolaohu.space/en/latest/installation.html) · [Usage and hints](https://pyzxing.xiaolaohu.space/en/latest/usage.html) · [Result fields](https://pyzxing.xiaolaohu.space/en/latest/results.html)
+- [API reference](https://pyzxing.xiaolaohu.space/en/latest/api.html) · [Deployment](https://pyzxing.xiaolaohu.space/en/latest/deployment.html) · [Troubleshooting](https://pyzxing.xiaolaohu.space/en/latest/troubleshooting.html)
 - For a live preview, install `opencv-python` and run `python -m scripts.webcam_demo --session --interval 0` from the source root. Press `q` or Esc to quit.
 
 ## Contribute
@@ -137,6 +137,6 @@ python -m pytest tests/
 ```
 
 See the [contributing guide](https://github.com/ChenjieXu/pyzxing/blob/master/CONTRIBUTING.md)
-and [development docs](https://pyzxing.readthedocs.io/en/latest/development.html).
+and [development docs](https://pyzxing.xiaolaohu.space/en/latest/development.html).
 
 [Issue tracker](https://github.com/ChenjieXu/pyzxing/issues) · [Security reports](https://github.com/ChenjieXu/pyzxing/blob/master/SECURITY.md) · [Changelog](https://github.com/ChenjieXu/pyzxing/blob/master/CHANGELOG.md) · [Releases](https://github.com/ChenjieXu/pyzxing/releases) · [MIT license](https://github.com/ChenjieXu/pyzxing/blob/master/LICENSE)

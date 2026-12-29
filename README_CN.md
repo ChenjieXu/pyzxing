@@ -3,7 +3,7 @@
 [简体中文](https://github.com/ChenjieXu/pyzxing/blob/master/README_CN.md) | [English](https://github.com/ChenjieXu/pyzxing)
 
 [![CI](https://github.com/ChenjieXu/pyzxing/actions/workflows/ci-cd.yml/badge.svg?branch=master)](https://github.com/ChenjieXu/pyzxing/actions/workflows/ci-cd.yml)
-[![Documentation](https://readthedocs.org/projects/pyzxing/badge/?version=latest)](https://pyzxing.readthedocs.io/en/latest/)
+[![Documentation](https://readthedocs.org/projects/pyzxing/badge/?version=latest)](https://pyzxing.xiaolaohu.space/en/latest/)
 [![PyPI](https://img.shields.io/pypi/v/pyzxing)](https://pypi.org/project/pyzxing/)
 [![Python](https://img.shields.io/pypi/pyversions/pyzxing)](https://pypi.org/project/pyzxing/)
 [![Conda-forge](https://img.shields.io/conda/vn/conda-forge/pyzxing)](https://anaconda.org/conda-forge/pyzxing)
@@ -110,11 +110,11 @@ python -m pyzxing decode tests/resources/issue-38/4598.png --format QR_CODE --au
 
 ## 示例与文档
 
-通过 PyPI 安装的用户请查阅[稳定版手册](https://pyzxing.readthedocs.io/en/stable/)。下方链接对应[开发版文档](https://pyzxing.readthedocs.io/en/latest/)。旧版图形界面和相关工具的使用说明见[开源项目文档](https://chenjiexu.github.io/docs/)。
+通过 PyPI 安装的用户请查阅[稳定版手册](https://pyzxing.xiaolaohu.space/en/stable/)。下方链接对应[开发版文档](https://pyzxing.xiaolaohu.space/en/latest/)。旧版图形界面和相关工具的使用说明见[开源项目文档](https://docs.xiaolaohu.space/)。
 
-- [评测识别率和延迟](https://pyzxing.readthedocs.io/en/latest/benchmarks.html)，支持仓库样本和自行标注的现场图片。
-- [安装与环境](https://pyzxing.readthedocs.io/en/latest/installation.html) · [用法与解码参数](https://pyzxing.readthedocs.io/en/latest/usage.html) · [结果字段](https://pyzxing.readthedocs.io/en/latest/results.html)
-- [API 参考](https://pyzxing.readthedocs.io/en/latest/api.html) · [部署与打包](https://pyzxing.readthedocs.io/en/latest/deployment.html) · [故障排查](https://pyzxing.readthedocs.io/en/latest/troubleshooting.html)
+- [评测识别率和延迟](https://pyzxing.xiaolaohu.space/en/latest/benchmarks.html)，支持仓库样本和自行标注的现场图片。
+- [安装与环境](https://pyzxing.xiaolaohu.space/en/latest/installation.html) · [用法与解码参数](https://pyzxing.xiaolaohu.space/en/latest/usage.html) · [结果字段](https://pyzxing.xiaolaohu.space/en/latest/results.html)
+- [API 参考](https://pyzxing.xiaolaohu.space/en/latest/api.html) · [部署与打包](https://pyzxing.xiaolaohu.space/en/latest/deployment.html) · [故障排查](https://pyzxing.xiaolaohu.space/en/latest/troubleshooting.html)
 - 如需实时预览，请安装 `opencv-python`，在源码根目录运行 `python -m scripts.webcam_demo --session --interval 0`，按 `q` 或 Esc 退出。
 
 ## 参与开发
@@ -128,6 +128,6 @@ python -m pytest tests/
 ```
 
 更多说明见[贡献指南](https://github.com/ChenjieXu/pyzxing/blob/master/CONTRIBUTING.md)
-和[开发文档](https://pyzxing.readthedocs.io/en/latest/development.html)。
+和[开发文档](https://pyzxing.xiaolaohu.space/en/latest/development.html)。
 
 [问题反馈](https://github.com/ChenjieXu/pyzxing/issues) · [安全报告](https://github.com/ChenjieXu/pyzxing/blob/master/SECURITY.md) · [更新日志](https://github.com/ChenjieXu/pyzxing/blob/master/CHANGELOG.md) · [发布版本](https://github.com/ChenjieXu/pyzxing/releases) · [MIT 许可证](https://github.com/ChenjieXu/pyzxing/blob/master/LICENSE)

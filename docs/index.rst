@@ -53,9 +53,9 @@ Where to start
 Project resources
 -----------------
 
-* `Stable manual for the published package <https://pyzxing.readthedocs.io/en/stable/>`_
+* `Stable manual for the published package <https://pyzxing.xiaolaohu.space/en/stable/>`_
 * `Legacy graphical reader <https://chenjiexu.github.io/pyzxing-GUI/>`_
-* `All project guides <https://chenjiexu.github.io/docs/en/>`_
+* `All project guides <https://docs.xiaolaohu.space/en/>`_
 * `Source code <https://github.com/ChenjieXu/pyzxing>`_
 * `中文指南 <https://github.com/ChenjieXu/pyzxing/blob/master/README_CN.md>`_
 * `Issue tracker <https://github.com/ChenjieXu/pyzxing/issues>`_

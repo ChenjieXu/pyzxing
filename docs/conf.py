@@ -1,3 +1,4 @@
+import os
 import runpy
 import sys
 from pathlib import Path
@@ -22,6 +23,7 @@ intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
 }
 
+html_baseurl = os.environ.get("READTHEDOCS_CANONICAL_URL", "")
 html_theme = "sphinx_rtd_theme"
 html_title = f"pyzxing {release}"
 html_logo = "_static/pyzxing.svg"

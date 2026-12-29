@@ -31,7 +31,7 @@ pyzxing = "pyzxing.__main__:main"
 
 [project.urls]
 Homepage = "https://github.com/ChenjieXu/pyzxing"
-Documentation = "https://pyzxing.readthedocs.io/"
+Documentation = "https://pyzxing.xiaolaohu.space/en/stable/"
 Source = "https://github.com/ChenjieXu/pyzxing"
 Issues = "https://github.com/ChenjieXu/pyzxing/issues"
 Changelog = "https://github.com/ChenjieXu/pyzxing/blob/master/CHANGELOG.md"
