@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "runner": {
+    "runner_version": "1.3.0",
+    "zxing_version": "3.6.0",
+    "artifact": "pyzxing-runner-1.3.0-zxing-3.6.0.jar",
+    "artifact_sha256": "f4a195f4061b27ca803bc0caa490616ac934042686949a52c473fd7d98a76e8f"
+  },
+  "issue_34": {
+    "default_text": "Éú²úÐí¿ÉÖ¤ºÅ£º²âÊÔ-123",
+    "explicit_text": "生产许可证号：测试-123",
+    "byte_segment_hex": "c9fab2fad0edbfc9d6a4bac5a3bab2e2cad42d313233"
+  },
+  "issue_35": {
+    "status": "needs_reproducer",
+    "replayed": false
+  },
+  "issue_38": {
+    "count": 192,
+    "gray8_sha256": "6d488ed6e708645ca81a23e3cc8cf0a37b8aa0faea09a44609a9f1b5750ec9d3",
+    "modes": {
+      "default": {
+        "success_count": 178,
+        "remaining_failures": [
+          4598,
+          11066,
+          17199,
+          22975,
+          23030,
+          29759,
+          35288,
+          41855,
+          44300,
+          56831,
+          69991,
+          79267,
+          93120,
+          95342
+        ]
+      },
+      "try_harder": {
+        "success_count": 178,
+        "remaining_failures": [
+          4598,
+          11066,
+          17199,
+          22975,
+          23030,
+          29759,
+          35288,
+          41855,
+          44300,
+          56831,
+          69991,
+          79267,
+          93120,
+          95342
+        ]
+      },
+      "qr_only": {
+        "success_count": 178,
+        "remaining_failures": [
+          4598,
+          11066,
+          17199,
+          22975,
+          23030,
+          29759,
+          35288,
+          41855,
+          44300,
+          56831,
+          69991,
+          79267,
+          93120,
+          95342
+        ]
+      },
+      "pure_barcode": {
+        "success_count": 192,
+        "remaining_failures": []
+      },
+      "wrapper_defaults": {
+        "success_count": 178,
+        "remaining_failures": [
+          4598,
+          11066,
+          17199,
+          22975,
+          23030,
+          29759,
+          35288,
+          41855,
+          44300,
+          56831,
+          69991,
+          79267,
+          93120,
+          95342
+        ]
+      },
+      "auto_retry": {
+        "success_count": 192,
+        "remaining_failures": []
+      }
+    },
+    "recovered_by_retry": [
+      4598,
+      11066,
+      17199,
+      22975,
+      23030,
+      29759,
+      35288,
+      41855,
+      44300,
+      56831,
+      69991,
+      79267,
+      93120,
+      95342
+    ]
+  }
+}

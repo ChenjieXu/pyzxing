@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest a change to the API, CLI or documentation.
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: What are you trying to do?
+      description: Describe the workflow and where the current behavior gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would a useful result look like?
+      description: A short example using synthetic data is welcome. Include any compatibility constraints.
+    validations:
+      required: true

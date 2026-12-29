@@ -6,7 +6,7 @@
 
   <groupId>io.github.chenjiexu</groupId>
   <artifactId>pyzxing-runner</artifactId>
-  <version>1.2.2</version>
+  <version>1.3.0</version>
   <name>pyzxing JSONL Runner</name>
   <description>Machine-readable ZXing runner for pyzxing</description>
 
@@ -15,7 +15,7 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <project.build.outputTimestamp>2026-07-17T00:00:00Z</project.build.outputTimestamp>
     <maven.compiler.release>17</maven.compiler.release>
-    <zxing.version>3.5.4</zxing.version>
+    <zxing.version>3.6.0</zxing.version>
     <jackson.version>2.18.11</jackson.version>
     <junit.version>5.11.4</junit.version>
   </properties>
@@ -105,7 +105,13 @@
               </filters>
               <transformers>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
-                <transformer implementation="org.apache.maven.plugins.shade.resource.ApacheNoticeResourceTransformer"/>
+                <!-- JAI and Jackson ship different texts under the same names. -->
+                <transformer implementation="org.apache.maven.plugins.shade.resource.AppendingTransformer">
+                  <resource>META-INF/LICENSE</resource>
+                </transformer>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.AppendingTransformer">
+                  <resource>META-INF/NOTICE</resource>
+                </transformer>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                   <mainClass>io.github.chenjiexu.pyzxing.PyzxingRunner</mainClass>
                 </transformer>

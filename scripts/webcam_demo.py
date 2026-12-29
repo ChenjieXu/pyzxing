@@ -1,4 +1,4 @@
-"""Small OpenCV webcam demonstration using pyzxing's existing one-shot API."""
+"""Sample OpenCV frames with one-shot decoding or a persistent Runner session."""
 
 import argparse
 import time
@@ -50,8 +50,7 @@ def run_demo(
 ):
     """Preview a camera and periodically decode the current frame.
 
-    This deliberately composes ``cv2.VideoCapture`` with ``decode_array()``.
-    It does not add a persistent JVM or a streaming API to pyzxing.
+    The caller owns the lifetime of any supplied reader or session.
     """
     if interval < 0:
         raise ValueError("interval must be non-negative")
@@ -100,6 +99,12 @@ def build_parser():
     parser = argparse.ArgumentParser(
         description="Decode periodically sampled webcam frames with pyzxing"
     )
+    parser.add_argument("--jar-path", help="Path to a compatible pyzxing Runner JAR")
+    parser.add_argument(
+        "--session",
+        action="store_true",
+        help="Reuse one JVM for all frames (requires a session-capable Runner)",
+    )
     parser.add_argument("--camera", type=int, default=0, help="OpenCV camera index")
     parser.add_argument(
         "--interval",
@@ -128,14 +133,20 @@ def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
-        run_demo(
-            camera=args.camera,
-            interval=args.interval,
-            multi=not args.single,
-            try_harder=not args.no_try_harder,
-            possible_formats=parse_possible_formats(args.possible_formats),
-        )
-    except (RuntimeError, ValueError) as exc:
+        options = {
+            "camera": args.camera,
+            "interval": args.interval,
+            "multi": not args.single,
+            "try_harder": not args.no_try_harder,
+            "possible_formats": parse_possible_formats(args.possible_formats),
+        }
+        if args.session:
+            with BarCodeReader(jar_path=args.jar_path).session() as session:
+                run_demo(reader=session, **options)
+        else:
+            reader = BarCodeReader(jar_path=args.jar_path) if args.jar_path else None
+            run_demo(reader=reader, **options)
+    except (RuntimeError, ValueError, OSError) as exc:
         parser.exit(1, f"error: {exc}\n")
 
 

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="name">
+  <title id="name">pyzxing</title>
+  <rect width="64" height="64" rx="14" fill="#13314a"/>
+  <path fill="#f3fbff" d="M14 16h5v32h-5z M23 16h3v32h-3z M30 16h7v32h-7z M41 16h3v32h-3z M47 16h4v32h-4z"/>
+  <path fill="#13314a" d="M10 32 54 20v12L10 44z"/>
+  <path fill="none" stroke="#69ead2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M9 38 55 26 M8 21V10h11 M45 54h11V43"/>
+</svg>

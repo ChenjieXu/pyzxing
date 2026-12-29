@@ -6,9 +6,9 @@ import tempfile
 from pathlib import Path
 
 import pytest
+
 from pyzxing import BarCodeReader
 from pyzxing.config import Config
-from pyzxing.utils import get_file, sha256
 
 
 @pytest.fixture
@@ -58,22 +58,6 @@ def test_runner_jar():
     return path
 
 
-@pytest.fixture(scope="session")
-def canonical_release_jar(test_runner_jar, tmp_path_factory):
-    """Return the published Runner referenced by historical evidence reports."""
-    if sha256(test_runner_jar) == Config.JAR_SHA256:
-        return test_runner_jar
-
-    cache_dir = tmp_path_factory.mktemp("canonical-runner")
-    downloaded = get_file(
-        Config.JAR_FILENAME,
-        Config.get_jar_url(),
-        cache_dir=str(cache_dir),
-        expected_sha256=Config.JAR_SHA256,
-    )
-    return Path(downloaded).resolve()
-
-
 @pytest.fixture
 def barcode_reader(test_runner_jar):
     """Return a reader with an explicit integration-test Runner path."""
@@ -102,3 +86,14 @@ def empty_file(temp_dir):
 def non_existent_file():
     """Return a path to a non-existent file."""
     return '/path/that/does/not/exist.png'
+
+
+@pytest.fixture(scope="session")
+def session_jar(test_runner_jar):
+    """Use the newer Runner for features unavailable with the legacy test JAR."""
+    return Path(os.getenv("PYZXING_SESSION_JAR", test_runner_jar)).resolve(strict=True)
+
+
+@pytest.fixture
+def session_reader(session_jar):
+    return BarCodeReader(jar_path=session_jar)

@@ -1,4 +1,29 @@
-Unreleased
+## 1.3.0 (unreleased)
+
+Build the matching Runner from source or pass a local JAR. Release downloads
+stay disabled until the verified asset and its source commit are recorded.
+
+### Added
+
+- Reuse one JVM with `with reader.session() as stream`. Decode files, encoded images and uint8 arrays without temporary files inside a session.
+- Use `python -m pyzxing doctor` for offline diagnostics and `pyzxing decode` for text or JSON output.
+- Enable `auto_retry=True` to retry a miss once as an isolated QR code. Successful retries set `metadata["pure_qr_retry"]`.
+- Compare payloads and latency on labelled images with `python -m scripts.evaluate`. Keep test images and labels local. The optional comparison runs in a separate development environment.
+- Run the webcam demo with `--session` and select an explicit Runner with `--jar-path`.
+
+### Changed
+
+- Upgrade ZXing from 3.5.4 to 3.6.0. On the 192 reconstructed samples from issue #38, wrapper defaults recovered 178 symbols, up from 23. Opt-in retry recovered the other 14. These figures apply only to that corpus.
+- Start Java in headless mode. Resolve the Runner once per batch and use bounded threads to wait for Java. Remove joblib and defer NumPy imports.
+- Keep download diagnostics off stdout so CLI JSON remains machine-readable.
+
+### Fixed
+
+- Use a global threshold for the opt-in QR retry so faint symbols get a second pass with an independent threshold.
+- Emit plain CLI text in UTF-8 even when a redirected stream uses a legacy Windows code page.
+- Preserve overlapping third-party license and notice texts in the shaded JAR. Check that conda smoke tests load the installed Runner.
+- Preserve Unicode line separators inside barcode text. Report malformed protocol fields as `DecodeError`.
+- Allow a local Runner to work without a writable cache. A failed replacement download preserves the existing cache entry.
 
 1.2.2 (17 July 2026)
 - Restore automatic Runner downloads with newly versioned immutable release coordinates

@@ -9,6 +9,12 @@ Public reader
    :undoc-members:
    :show-inheritance:
 
+Session methods
+---------------
+
+.. autoclass:: pyzxing.session.DecodeSession
+   :members:
+
 Exceptions
 ----------
 

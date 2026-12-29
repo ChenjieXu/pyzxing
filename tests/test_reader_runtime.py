@@ -98,7 +98,7 @@ def test_decode_uses_argv_without_a_shell(monkeypatch, tmp_path):
         captured["kwargs"] = kwargs
         return SimpleNamespace(
             returncode=0,
-            stdout=jsonl(not_found_record(command[3])),
+            stdout=jsonl(not_found_record(command[4])),
             stderr=b"",
         )
 
@@ -106,7 +106,7 @@ def test_decode_uses_argv_without_a_shell(monkeypatch, tmp_path):
     results = make_reader(tmp_path).decode(str(image))
     assert results == [{"filename": Path(image).resolve().as_uri().encode("utf-8")}]
     assert isinstance(captured["command"], list)
-    assert captured["command"][3] == Path(image).resolve().as_uri()
+    assert captured["command"][4] == Path(image).resolve().as_uri()
     assert "shell" not in captured["kwargs"]
 
 
@@ -139,7 +139,7 @@ def test_structured_java_error_preserves_stable_code(monkeypatch, tmp_path):
     def fake_run(command, **kwargs):
         return SimpleNamespace(
             returncode=3,
-            stdout=jsonl(error_record(command[3], "INVALID_IMAGE", "broken image")),
+            stdout=jsonl(error_record(command[4], "INVALID_IMAGE", "broken image")),
             stderr=b"diagnostic only",
         )
 
@@ -157,7 +157,7 @@ def test_jsonl_maps_legacy_and_additive_fields(monkeypatch, tmp_path):
 
     def fake_run(command, **kwargs):
         record = result_record(
-            command[3],
+            command[4],
             text=payload,
             parsed_text=payload,
             raw_bytes_base64=base64.b64encode(b"\x01\x02").decode("ascii"),
@@ -211,7 +211,7 @@ def test_decode_passes_exact_hint_argv(monkeypatch, tmp_path):
         captured["command"] = command
         return SimpleNamespace(
             returncode=0,
-            stdout=jsonl(result_record(command[3], text="1982", parsed_text="1982")),
+            stdout=jsonl(result_record(command[4], text="1982", parsed_text="1982")),
             stderr=b"",
         )
 
@@ -228,6 +228,7 @@ def test_decode_passes_exact_hint_argv(monkeypatch, tmp_path):
     assert result[0]["parsed"] == b"1982"
     assert captured["command"] == [
         "java",
+        "-Djava.awt.headless=true",
         "-jar",
         str(tmp_path / "zxing.jar"),
         Path(image).resolve().as_uri(),
@@ -248,7 +249,7 @@ def test_decode_defaults_enable_multi_and_try_harder(monkeypatch, tmp_path):
         captured["command"] = command
         return SimpleNamespace(
             returncode=0,
-            stdout=jsonl(not_found_record(command[3])),
+            stdout=jsonl(not_found_record(command[4])),
             stderr=b"",
         )
 
@@ -278,6 +279,11 @@ def test_protocol_rejects_invalid_jsonl(monkeypatch, tmp_path, stdout, message):
 @pytest.mark.parametrize(
     "overrides, message",
     [
+        ({"schema_version": 1.0}, "schema_version"),
+        ({"status": []}, "status"),
+        ({"orientation": {}}, "orientation"),
+        ({"orientation": 90.0}, "orientation"),
+        ({"orientation_source": []}, "orientation_source"),
         ({"schema_version": 2}, "unsupported schema_version"),
         ({"raw_bytes_base64": "%%%"}, "invalid Base64"),
         ({"points": [[1, True]]}, "finite"),
@@ -294,7 +300,7 @@ def test_protocol_validates_result_fields(monkeypatch, tmp_path, overrides, mess
     def fake_run(command, **kwargs):
         return SimpleNamespace(
             returncode=0,
-            stdout=jsonl(result_record(command[3], **overrides)),
+            stdout=jsonl(result_record(command[4], **overrides)),
             stderr=b"",
         )
 
@@ -324,7 +330,7 @@ def test_protocol_rejects_unknown_error_code(monkeypatch, tmp_path):
     def fake_run(command, **kwargs):
         return SimpleNamespace(
             returncode=4,
-            stdout=jsonl(error_record(command[3], "FUTURE_ERROR", "unsupported")),
+            stdout=jsonl(error_record(command[4], "FUTURE_ERROR", "unsupported")),
             stderr=b"",
         )
 
@@ -340,7 +346,7 @@ def test_protocol_rejects_mixed_statuses(monkeypatch, tmp_path):
     def fake_run(command, **kwargs):
         return SimpleNamespace(
             returncode=0,
-            stdout=jsonl(result_record(command[3]), not_found_record(command[3])),
+            stdout=jsonl(result_record(command[4]), not_found_record(command[4])),
             stderr=b"",
         )
 
@@ -357,8 +363,8 @@ def test_protocol_preserves_multi_result_order(monkeypatch, tmp_path):
         return SimpleNamespace(
             returncode=0,
             stdout=jsonl(
-                result_record(command[3], text="first", parsed_text="first"),
-                result_record(command[3], text="second", parsed_text="second"),
+                result_record(command[4], text="first", parsed_text="first"),
+                result_record(command[4], text="second", parsed_text="second"),
             ),
             stderr=b"",
         )
@@ -440,6 +446,7 @@ def test_decode_array_forwards_keyword_hints(monkeypatch, tmp_path):
         "pure_barcode": True,
         "character_set": "GB18030",
         "possible_formats": ["QR_CODE"],
+        "auto_retry": False,
     }
     assert not Path(captured["filename"]).exists()
 
@@ -460,7 +467,8 @@ def test_concurrent_download_uses_one_cache_writer(monkeypatch, tmp_path):
     calls_lock = threading.Lock()
 
     class FakeResponse:
-        headers = {'Content-Length': str(len(payload))}
+        def __init__(self):
+            self.headers = {"Content-Length": str(len(payload))}
 
         def __enter__(self):
             return self
@@ -496,3 +504,125 @@ def test_concurrent_download_uses_one_cache_writer(monkeypatch, tmp_path):
     assert calls == 1
     assert len(set(paths)) == 1
     assert Path(paths[0]).read_bytes() == payload
+
+
+def test_unicode_separators_are_payload_not_record_delimiters(monkeypatch, tmp_path):
+    image = tmp_path / "input.png"
+    image.touch()
+    payload = "中文\u0085A\u2028B\u2029C"
+
+    def fake_run(command, **kwargs):
+        record = result_record(image.resolve().as_uri(), text=payload)
+        return SimpleNamespace(returncode=0, stderr=b"",
+                               stdout=jsonl(record, record).replace(b"\n", b"\r\n"))
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    results = make_reader(tmp_path).decode(image)
+    assert [item["raw"] for item in results] == [payload.encode()] * 2
+
+
+def test_batch_resolves_runner_once_and_preserves_order(monkeypatch, tmp_path):
+    reader = make_reader(tmp_path, max_workers=2)
+    paths = [tmp_path / f"{i}.png" for i in range(6)]
+    for path in reversed(paths):
+        path.touch()
+    calls = []
+    ready = threading.Event()
+
+    def resolve():
+        calls.append(threading.get_ident())
+        return reader.lib_path
+
+    def fake_run(command, **kwargs):
+        uri = next(arg for arg in command if arg.startswith("file:"))
+        if uri.endswith("/0.png"):
+            assert ready.wait(3)
+        elif uri.endswith("/1.png"):
+            ready.set()
+        return SimpleNamespace(returncode=0, stderr=b"", stdout=jsonl(not_found_record(uri)))
+
+    monkeypatch.setattr(reader, "_ensure_jar", resolve)
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    results = reader.decode(tmp_path / "*.png")
+    assert calls == [threading.get_ident()]
+    assert results == [{"filename": path.resolve().as_uri().encode()} for path in paths]
+
+
+def test_local_build_needs_no_writable_cache(tmp_path):
+    jar = tmp_path / Config.JAR_FILENAME
+    jar.touch()
+    reader = BarCodeReader(build_dir=tmp_path, cache_dir=jar, java_command="java")
+    assert reader._ensure_jar() == str(jar)
+
+
+@pytest.mark.parametrize("workers", [1, -1])
+def test_batch_serial_limit_stops_at_failure(monkeypatch, tmp_path, workers):
+    monkeypatch.setattr("pyzxing.reader.os.cpu_count", lambda: 1)
+    for i in range(5):
+        (tmp_path / f"{i}.png").touch()
+    calls = []
+
+    def fail(command, **kwargs):
+        calls.append(command[4])
+        raise subprocess.TimeoutExpired(command, 1)
+
+    monkeypatch.setattr(subprocess, "run", fail)
+    with pytest.raises(DecodeTimeoutError):
+        make_reader(tmp_path, max_workers=workers).decode(tmp_path / "*.png")
+    assert calls == [(tmp_path / "0.png").resolve().as_uri()]
+
+
+def test_batch_size_check_precedes_runner_start(monkeypatch, tmp_path):
+    reader = make_reader(tmp_path)
+    monkeypatch.setattr(Config, "MAX_FILE_SIZE", 1)
+    monkeypatch.setattr(reader, "_ensure_jar", lambda: pytest.fail("unexpected JAR lookup"))
+    for i in range(5):
+        (tmp_path / f"{i}.png").write_bytes(b"x" if i < 4 else b"xx")
+    with pytest.raises(FileTooLargeError):
+        reader.decode(tmp_path / "*.png")
+
+
+@pytest.mark.parametrize("verbose", [1, 2])
+def test_progress_preserves_weighted_metrics(capsys, verbose):
+    from pyzxing.utils import Progbar
+
+    progress = Progbar(3, verbose=verbose)
+    progress.update(1, [("score", 1.0)])
+    progress.update(3, [("score", 4.0)])
+    assert "score: 3.0000" in capsys.readouterr().out
+
+
+def test_download_is_quiet_and_atomic_on_checksum_failure(monkeypatch, tmp_path, capsys):
+    import io
+
+    response = io.BytesIO(b"wrong")
+    response.headers = {"Content-Length": "5"}
+    monkeypatch.setattr("pyzxing.utils.urlopen", lambda *a, **k: response)
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        get_file("runner.jar", "https://example.invalid", tmp_path, expected_sha256="f" * 64)
+    assert not list(tmp_path.iterdir())
+    assert not capsys.readouterr().out
+
+
+def test_download_translates_network_errors(monkeypatch, tmp_path):
+    from urllib.error import URLError
+
+    def offline(*args, **kwargs):
+        raise URLError("offline")
+
+    monkeypatch.setattr("pyzxing.utils.urlopen", offline)
+    with pytest.raises(OSError, match="offline"):
+        get_file("runner.jar", "https://example.invalid", tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_progress_unknown_total_and_stateful_metrics(capsys):
+    from pyzxing.utils import Progbar
+
+    progress = Progbar(None, stateful_metrics={"latest"})
+    progress.update(2, [("latest", 0.5)])
+    progress.add(3, [("latest", 1.5)])
+    progress.update(5, finalize=True)
+    output = capsys.readouterr().out
+    assert "5/Unknown" in output
+    assert "latest: 1.5000" in output

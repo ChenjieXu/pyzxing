@@ -4,10 +4,10 @@ include mvnw
 include mvnw.cmd
 recursive-include .mvn *.properties
 recursive-include conda-recipe *.yaml
-recursive-include docs *.py *.rst *.txt
+recursive-include docs *.py *.rst *.txt *.css *.svg
 prune docs/_build
 recursive-include java-runner *.java *.json *.md *.png *.xml
-recursive-include reports *.json
+recursive-include reports *.json *.gz
 recursive-include scripts *.py
 recursive-include src/resources *.jpg *.png *.txt
 recursive-include tests *.json *.png *.py

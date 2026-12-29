@@ -3,8 +3,11 @@ Test edge cases and error handling.
 """
 import os
 import shutil
+
 import pytest
+
 from pyzxing import BarCodeReader, DecodeError
+from pyzxing.config import Config
 from pyzxing.platform_utils import PlatformUtils
 
 
@@ -81,7 +84,7 @@ class TestPlatformUtils:
     def test_decode_output(self):
         """Test output decoding."""
         # Test UTF-8
-        utf8_data = '测试数据'.encode('utf-8')
+        utf8_data = '测试数据'.encode()
         decoded = PlatformUtils.decode_output(utf8_data)
         assert isinstance(decoded, str)
         
@@ -113,11 +116,12 @@ class TestErrorHandling:
         """Test BarCodeReader initialization with missing JAR file."""
         monkeypatch.delenv("PYZXING_TEST_JAR", raising=False)
         monkeypatch.delenv("CONDA_PREFIX", raising=False)
+        monkeypatch.setattr(Config, "JAR_SHA256", "a" * 64)
         # Mock get_file to raise an exception
         def mock_get_file(*args, **kwargs):
-            raise Exception("Network error")
+            raise OSError("Network error")
         
         monkeypatch.setattr('pyzxing.reader.get_file', mock_get_file)
         
-        with pytest.raises(Exception, match="Network error"):
+        with pytest.raises(OSError, match="Network error"):
             BarCodeReader(cache_dir=temp_dir, build_dir=temp_dir)._ensure_jar()

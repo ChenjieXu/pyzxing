@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Verify a downloaded Runner artifact and export its path for CI tests."""
 
 from __future__ import annotations

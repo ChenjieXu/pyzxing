@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Create or verify the checksum file for a pyzxing Runner JAR."""
 
 from __future__ import annotations
@@ -7,7 +6,6 @@ import argparse
 import hashlib
 import re
 from pathlib import Path
-
 
 CHECKSUM_RE = re.compile(r"^([0-9a-fA-F]{64})[ \t]+[*]?([^\r\n]+)$")
 

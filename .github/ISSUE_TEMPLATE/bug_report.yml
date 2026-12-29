@@ -1,0 +1,41 @@
+name: Bug report
+description: Report a decoding, installation or runtime problem.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Remove personal paths, credentials and private barcode data.
+        For suspected vulnerabilities use the [private reporting guide](https://github.com/ChenjieXu/pyzxing/security/policy).
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: How can we reproduce it?
+      description: Include a small Python snippet or exact CLI command with all decode hints.
+      placeholder: |
+        from pyzxing import BarCodeReader
+        print(BarCodeReader().decode("sample.png", possible_formats=["QR_CODE"]))
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and observed results
+      description: Include the barcode format or exception class and error code, if known.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: |
+        Share redacted output from `python -m pyzxing doctor` if available.
+        Otherwise include OS, Python, Java, pyzxing version and installation method.
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Example image or generation steps
+      description: |
+        Use a synthetic image that you can publish. If unavailable, include dimensions,
+        preprocessing and whether the input was a file, encoded bytes or an array.

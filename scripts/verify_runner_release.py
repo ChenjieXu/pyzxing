@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Verify canonical Runner assets against the committed pyzxing configuration."""
 
 from __future__ import annotations
@@ -10,7 +9,6 @@ from urllib.parse import unquote, urlparse
 
 from verify_runner_artifact import read_checksum, sha256
 from verify_version_sync import ROOT, read_python_constants
-
 
 COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Decode a bundled fixture from an actual PyInstaller-frozen executable."""
 
 from __future__ import annotations

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 76" width="300" height="76" role="img" aria-labelledby="name">
+  <title id="name">pyzxing</title>
+  <rect width="300" height="76" rx="15" fill="#13314a"/>
+  <g transform="translate(9 6)">
+    <path fill="#f3fbff" d="M14 16h5v32h-5z M23 16h3v32h-3z M30 16h7v32h-7z M41 16h3v32h-3z M47 16h4v32h-4z"/>
+    <path fill="#13314a" d="M10 32 54 20v12L10 44z"/>
+    <path fill="none" stroke="#69ead2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M9 38 55 26 M8 21V10h11 M45 54h11V43"/>
+  </g>
+  <g fill="none" stroke="#f3fbff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M85 25v37 M85 37.5a12 12.5 0 1 0 24 0 12 12.5 0 1 0-24 0"/>
+    <path d="M118 25l11 25 M141 25l-14 32q-2 5-8 5"/>
+    <path stroke="#69ead2" d="M151 25h20l-20 25h20"/>
+    <path d="M182 25l20 25 M202 25l-20 25"/>
+    <path d="M214 25v25"/>
+    <circle cx="214" cy="13" r="4" fill="#f3fbff" stroke="none"/>
+    <path d="M227 25v25 M227 36c0-14.5 21-15.5 21 0v14"/>
+    <path d="M283 25v24c0 13-12 16-22 10 M283 37a12 12 0 1 1-24 0 12 12 0 1 1 24 0"/>
+  </g>
+</svg>
