@@ -1,7 +1,8 @@
 Command line
 ============
 
-After :doc:`installation`, run these examples from the source root.
+After :doc:`installation`, run examples with repository paths from the
+extracted `v1.4.0 source ZIP <https://github.com/ChenjieXu/pyzxing/archive/refs/tags/v1.4.0.zip>`_.
 Running the module with ``python -m`` uses the same Python environment as your application.
 
 Check the local setup
@@ -23,7 +24,7 @@ Before the first decode or session, the Runner may be missing. Run the
 then run the doctor again.
 
 Verify a staged release (1.4 or later)
----------------------------------------------
+--------------------------------------
 
 When staging an offline deployment, require an exact match with the
 Runner digest embedded in the installed Python package.
@@ -35,7 +36,7 @@ Runner digest embedded in the installed Python package.
 This checks the selected file without running it or using the network.
 A different build or a development package without a published checksum
 returns exit code 1. Omit the flag when intentionally testing a custom
-build. For the released 1.3.0 CLI, follow the manual hash check in
+build. For the 1.3.0 CLI, follow the manual hash check in
 :doc:`deployment`.
 
 .. _diagnose:
@@ -50,15 +51,16 @@ Runner. It never downloads one. Use a single file up to 50 MiB.
 The command takes one snapshot of the encoded image and sends it to
 one Java session for all profiles. No OpenCV installation is required.
 
+Save :download:`gs1.png <../tests/resources/data-matrix/gs1.png>` (GS1 Data Matrix)
+and :download:`4598.png <../tests/resources/issue-38/4598.png>` (small QR)
+in the working directory.
+
 .. code-block:: console
 
-   python -m pyzxing diagnose tests/resources/data-matrix/gs1.png --format DATA_MATRIX --json
-   python -m pyzxing diagnose tests/resources/issue-38/4598.png --format QR_CODE
+   python -m pyzxing diagnose gs1.png --format DATA_MATRIX --json
+   python -m pyzxing diagnose 4598.png --format QR_CODE
 
-Download the :download:`GS1 Data Matrix <../tests/resources/data-matrix/gs1.png>`
-and :download:`small QR <../tests/resources/issue-38/4598.png>` samples
-or substitute a local path. In the first example, the default result
-includes these counts.
+In the first example, the default result includes these counts.
 
 .. code-block:: json
 

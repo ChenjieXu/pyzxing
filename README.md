@@ -1,4 +1,4 @@
-# ![pyzxing](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/docs/_static/pyzxing.svg)
+# ![pyzxing](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.4.0/docs/_static/pyzxing.svg)
 
 [English](https://github.com/ChenjieXu/pyzxing) | [简体中文](https://github.com/ChenjieXu/pyzxing/blob/master/README_CN.md)
 
@@ -15,23 +15,22 @@ Read barcodes and QR codes in Python with [ZXing](https://github.com/zxing/zxing
 Decode a shipping label, scan a folder of images or process camera frames.
 Results include text, binary segments, points and orientation.
 
-**pyzxing 1.4** uses ZXing 3.6.0. [Compare read settings offline](#compare-read-settings-offline)
-without printing label text. For the latest published version, check
-[PyPI](https://pypi.org/project/pyzxing/) and `python -m pyzxing --version`.
+[pyzxing 1.4.0](https://pypi.org/project/pyzxing/1.4.0/) uses ZXing 3.6.0. [Compare read settings offline](#compare-read-settings-offline) without printing label text.
 
 ## Read your first barcode
 
-For the published package, use Python 3.8–3.14 and Java 17+ on Linux, macOS or Windows.
+Use Python 3.8–3.14 and Java 17+ on Linux, macOS or Windows.
 
 ```bash
 java -version
-python -m pip install --upgrade pyzxing
+python -m pip install pyzxing==1.4.0
+python -m pyzxing --version
 ```
 
-On the first decode or session start, pyzxing automatically downloads the
-matching Java Runner and verifies its SHA-256 before caching it. No build
-is required. `python -m pyzxing doctor` checks local files only, so it may
-report a missing Runner before the first use.
+The first decode or session start downloads the matching Runner and verifies
+its SHA-256 before caching it. No build is required. Before first use,
+`python -m pyzxing doctor --json` can report `Runner not cached` and exit 1.
+Run the sample below online, then repeat the check for `"ready": true`.
 
 For a separate conda environment, run
 `conda create -n barcode -c conda-forge python=3.12 pyzxing=1.3.0` and
@@ -40,7 +39,7 @@ requires Python 3.10+ and pulls in OpenJDK 17 or newer. Use pip for Python 3.8 o
 The conda-forge 1.3.0 package includes the Runner and a QR sample.
 After activation, `python -m pyzxing doctor --json` should show `"source": "installed"`.
 
-Save [code39.png](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/src/resources/code39.png)
+Save [code39.png](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.4.0/src/resources/code39.png)
 in your working directory. From the repository root, the example uses the included copy.
 
 ```python
@@ -60,7 +59,7 @@ Expected output is `CODE_39 TEST-SHEET`. An image with no readable barcode
 contributes a dictionary containing only `filename`, so check for `"text"`
 before reading it. A path or glob with no matches raises `FileNotFoundError`.
 
-The current source reads an existing file such as `scan[1].png` literally. Globs preserve existing directory names in the path prefix, so `batch[1]/*.png` searches that folder. Directory matches are skipped. On 1.3.0, use `glob.escape(str(path))` to escape brackets in filenames.
+Version 1.4.0 reads an existing file such as `scan[1].png` literally. Globs preserve existing directory names in the path prefix, so `batch[1]/*.png` searches that folder. Directory matches are skipped. On 1.3.0, use `glob.escape(str(path))` to escape brackets in filenames.
 
 ## Choose an input
 
@@ -83,7 +82,7 @@ fails, call `stream.decode(path)` in a loop and save each result as it arrives.
 
 ## Try the examples
 
-Run examples from the source directory for your installed version. Download the matching source archive from [Releases](https://github.com/ChenjieXu/pyzxing/releases) to get the sample images.
+For examples with repository paths, extract the [v1.4.0 source ZIP](https://github.com/ChenjieXu/pyzxing/archive/refs/tags/v1.4.0.zip) and run them from its root.
 For offline use, pass a verified Runner to `BarCodeReader(jar_path=...)` or
 use `--jar-path` on the command line. The [offline deployment guide](https://pyzxing.xiaolaohu.space/en/latest/deployment.html#offline-use)
 covers wheel collection, Runner verification and a test without network
@@ -98,17 +97,17 @@ python -m pyzxing decode src/resources/multibarcodes.jpg --json
 Each line joins the two `points` returned for a Code 39 label.
 The seven values are shown from top to bottom, regardless of decode order.
 
-![Seven Code 39 labels with their decoded values](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/docs/_static/scan-example.svg)
+![Seven Code 39 labels with their decoded values](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.4.0/docs/_static/scan-example.svg)
 
 ### Compare read settings offline
 
-Use the **1.4** source tree and build its Runner with `./mvnw -f java-runner/pom.xml clean verify`,
-or use an installed 1.4 package with its matching Runner already cached.
-The 1.3.0 package does not include this command or the GS1 example.
+Save [gs1.png](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.4.0/tests/resources/data-matrix/gs1.png) and [4598.png](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.4.0/tests/resources/issue-38/4598.png) in your working directory.
+Run the first barcode example once or pass `--jar-path` to each command.
+`diagnose` never downloads a Runner and is unavailable in 1.3.0.
 
 ```bash
-python -m pyzxing diagnose tests/resources/data-matrix/gs1.png --format DATA_MATRIX --json
-python -m pyzxing diagnose tests/resources/issue-38/4598.png --format QR_CODE
+python -m pyzxing diagnose gs1.png --format DATA_MATRIX --json
+python -m pyzxing diagnose 4598.png --format QR_CODE
 ```
 
 The first sample reports `]d2` with a leading and an internal group separator.

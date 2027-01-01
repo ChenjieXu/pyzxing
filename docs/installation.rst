@@ -13,7 +13,7 @@ that runs your application.
 .. code-block:: console
 
    java -version
-   python -m pip install --upgrade pyzxing
+   python -m pip install pyzxing==1.4.0
    python -m pyzxing --version
 
 The first decode or session start automatically downloads the matching
@@ -21,16 +21,17 @@ Runner from `GitHub Releases <https://github.com/ChenjieXu/pyzxing/releases>`_
 if one is not installed locally. The package verifies its SHA-256 before
 caching it. See :doc:`deployment` for offline use.
 
-Try the :doc:`quickstart` sample first. The :doc:`doctor command <cli>`
-checks local files only and may report a missing Runner before the first use.
+Before the first decode, ``python -m pyzxing doctor --json`` may report
+``Runner not cached`` and exit 1. Run the :doc:`quickstart` sample online,
+then repeat the check and look for ``"ready": true``.
 
 Conda environment
 -----------------
 
 The `conda-forge 1.3.0 build <https://anaconda.org/conda-forge/pyzxing/files>`_
 requires Python 3.10 or newer and installs OpenJDK 17 or newer as a dependency.
-Use the pip instructions above for Python 3.8 or 3.9. Choose one installation
-method per environment.
+For Python 3.8 or 3.9, or to use :ref:`diagnose`, install 1.4.0 with pip
+in a separate environment.
 
 .. code-block:: console
 
