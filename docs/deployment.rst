@@ -24,23 +24,49 @@ during deployment. An invalid explicit path is an error.
 Offline use
 -----------
 
-Download the Runner and checksum from the v1.3.0 release and verify the
-JAR before copying it to the offline machine. Alternatively, follow the
-optional build in :doc:`installation`. This example uses the Maven output
-from the source root.
+On a connected machine matching the target OS, architecture and Python
+version, collect the wheel and its NumPy dependency. Download the
+`release Runner <https://github.com/ChenjieXu/pyzxing/releases/download/v1.3.0/pyzxing-runner-1.3.0-zxing-3.6.0.jar>`_
+as ``runner.jar`` and save :download:`code39.png <../src/resources/code39.png>`
+beside the wheelhouse. Keep Java 17 or newer available on the target.
+
+.. code-block:: console
+
+   python -m pip download --only-binary=:all: -d wheelhouse pyzxing==1.3.0
+
+Transfer the directory, JAR and sample together. In a fresh Python
+environment on the target, run these commands before launching the JAR.
+
+.. code-block:: console
+
+   java -version
+   python -m pip install --no-index --find-links=wheelhouse pyzxing==1.3.0
+   python -m pip check
+   python -m pip hash runner.jar
+
+For **1.3.0** the expected SHA-256 is
+``f4a195f4061b27ca803bc0caa490616ac934042686949a52c473fd7d98a76e8f``.
+Stop if it differs. The doctor in 1.3.0 checks the structure of an
+explicit JAR, so a successful report alone cannot confirm its origin.
+
+.. code-block:: console
+
+   python -m pyzxing doctor --jar-path runner.jar --json
+   python -m pyzxing decode code39.png --jar-path runner.jar
+   python -m pyzxing decode code39.png --jar-path runner.jar --session
+
+Both decodes should print ``TEST-SHEET``. The Python equivalent follows.
 
 .. code-block:: python
 
-   from pathlib import Path
    from pyzxing import BarCodeReader
 
-   jar = Path("java-runner/target/pyzxing-runner-1.3.0-zxing-3.6.0.jar")
-   reader = BarCodeReader(jar_path=jar)
-   print(reader.decode("src/resources/code39.png")[0].get("text"))
+   reader = BarCodeReader(jar_path="runner.jar")
+   print(reader.decode("code39.png")[0].get("text"))
 
-The expected result is ``TEST-SHEET``. For a deployment outside the
-checkout, change the JAR and image paths to match the destination.
-A locally supplied JAR still requires Java 17 or newer.
+An explicit path applies only to that reader or CLI invocation. Pass it
+again on subsequent runs. See :doc:`cli` for the optional release check
+in the development version.
 
 Runner cache
 ------------
@@ -48,8 +74,11 @@ Runner cache
 For published PyPI installations, the default cache is
 ``~/.local/pyzxing`` on Linux and macOS and ``%LOCALAPPDATA%\pyzxing``
 on Windows. Use ``BarCodeReader(cache_dir=...)`` to change it. The
-application needs write access for downloads and the cache lock.
-A read-only deployment can use an explicit JAR path.
+published 1.3.0 reader needs write access for its lock even on a cache hit.
+For a read-only deployment, use the verified explicit path above. The
+development version can reuse a checksum-matching cached JAR without
+writing. Missing or invalid entries still require a writable cache and
+network access for replacement.
 
 PyInstaller
 -----------

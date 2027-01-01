@@ -348,3 +348,10 @@ available, update
 with the new version, PyPI sdist SHA-256, the canonical JAR source/checksum,
 Python dependencies, OpenJDK 17 runtime, and the same explicit-JAR clean-install
 decode test. Feedstock CI owns the official Conda build and publication.
+
+Once the build is visible, follow the [conda setup](docs/installation.rst)
+in a new environment outside the checkout. Record the channel, build string,
+architecture, Python and Java versions. With an empty user cache, require
+`doctor --json` to report `source=installed` and check the bundled QR sample
+through the default reader. An explicit JAR test alone can hide a missing
+package asset.

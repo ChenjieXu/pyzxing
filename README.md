@@ -37,6 +37,8 @@ For a separate conda environment, run
 `conda create -n barcode -c conda-forge python=3.12 pyzxing=1.3.0` and
 `conda activate barcode`. The [conda-forge build](https://anaconda.org/conda-forge/pyzxing/files)
 requires Python 3.10+ and pulls in OpenJDK 17 or newer. Use pip for Python 3.8 or 3.9.
+The conda-forge 1.3.0 package includes the Runner and a QR sample.
+After activation, `python -m pyzxing doctor --json` should show `"source": "installed"`.
 
 Save [code39.png](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/src/resources/code39.png)
 in your working directory. From the repository root, the example uses the included copy.
@@ -74,12 +76,19 @@ Restrict the search with `possible_formats=["QR_CODE", "DATA_MATRIX"]`
 when you know the formats. For QR byte-mode data, read `byte_segments`.
 The legacy `raw` field holds the UTF-8 encoding of `text`.
 
+For a folder, `reader.decode("images/*.png")` can run up to four JVMs
+at once by default. Use `stream.decode("images/*.png")` inside one
+session to share a single JVM. To keep partial results if a later file
+fails, call `stream.decode(path)` in a loop and save each result as it arrives.
+
 ## Try the examples
 
 Run the following examples from the [v1.3.0 source directory](https://github.com/ChenjieXu/pyzxing/archive/refs/tags/v1.3.0.zip)
 to use the included images. The pip installation above can run them directly.
 For offline use, pass a verified Runner to `BarCodeReader(jar_path=...)` or
-use `--jar-path` on the command line.
+use `--jar-path` on the command line. The [offline deployment guide](https://pyzxing.xiaolaohu.space/en/latest/deployment.html#offline-use)
+covers wheel collection, Runner verification and a test without network
+access. On 1.3.0 use an explicit JAR when the cache is read-only.
 
 ### Read seven labels in one photo
 

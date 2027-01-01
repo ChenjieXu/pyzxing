@@ -33,6 +33,8 @@ python -m pip install pyzxing==1.3.0
 如果使用 conda，可以运行 `conda create -n barcode -c conda-forge python=3.12 pyzxing=1.3.0`，再执行
 `conda activate barcode`。[conda-forge 的 1.3.0 构建](https://anaconda.org/conda-forge/pyzxing/files)
 要求 Python 3.10 及以上，会同时安装 OpenJDK 17 或更高版本。使用 Python 3.8 或 3.9 时，请选择上方的 pip 安装方式。
+conda-forge 的 1.3.0 包自带 Runner 和二维码样例。激活环境后运行 `python -m pyzxing doctor --json`，
+报告中的 `"source": "installed"` 表示找到了环境内的 Runner。
 
 将[示例条码 code39.png](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/src/resources/code39.png)
 保存到当前工作目录。如果在源码根目录运行，下面的示例会直接使用仓库里的图片。
@@ -70,11 +72,15 @@ for item in reader.decode(sample if sample.exists() else "code39.png"):
 读取二维码中的原始字节段请使用 `byte_segments`。为兼容旧版本保留的 `raw` 字段存放的是
 `text` 的 UTF-8 编码。
 
+处理文件夹时，`reader.decode("images/*.png")` 默认最多同时运行四个 JVM。
+如果希望所有文件共用一个 JVM，在同一个会话内调用 `stream.decode("images/*.png")`。
+如果需要在中途失败时保留已完成的结果，请在会话内逐个调用 `stream.decode(path)`，每次成功后保存结果。
+
 ## 运行示例
 
 下载并解压 [v1.3.0 源码](https://github.com/ChenjieXu/pyzxing/archive/refs/tags/v1.3.0.zip)，在根目录运行以下示例即可使用随附的图片。
 上面通过 pip 安装的版本可以直接运行这些示例。离线使用时，向 `BarCodeReader` 传入已校验 JAR 的路径
-`jar_path`，或在命令行指定 `--jar-path`。
+`jar_path`，或在命令行指定 `--jar-path`。[离线部署指南](https://pyzxing.xiaolaohu.space/en/latest/deployment.html#offline-use)介绍如何准备依赖包、核对 Runner 和验证解码。1.3.0 即使已有缓存也需要创建锁文件，缓存目录只读时请显式指定已核验的 JAR。
 
 ### 从一张照片读出七个条码
 

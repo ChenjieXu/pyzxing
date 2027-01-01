@@ -156,3 +156,27 @@ def test_unpublished_reader_never_touches_the_network(tmp_path, monkeypatch):
     with pytest.raises(DecodeError, match="jar_path"):
         reader._ensure_jar()
     assert not (tmp_path / "cache").exists()
+
+
+def test_verified_cache_hit_needs_no_writer_lock(tmp_path, monkeypatch):
+    jar = tmp_path / Config.JAR_FILENAME
+    jar.write_bytes(b"preloaded runner")
+    monkeypatch.setattr("pyzxing.reader.sys", SimpleNamespace(prefix=str(tmp_path)))
+    monkeypatch.setattr(Config, "JAR_SHA256", hashlib.sha256(jar.read_bytes()).hexdigest())
+
+    def readonly(*args, **kwargs):
+        raise PermissionError("read-only cache")
+
+    monkeypatch.setattr("pyzxing.utils._file_lock", readonly)
+    monkeypatch.setattr("pyzxing.utils.urlopen", lambda *a, **k: pytest.fail("download"))
+    reader = BarCodeReader(cache_dir=tmp_path, build_dir=tmp_path / "missing",
+                           java_command="java")
+    assert reader._ensure_jar() == str(jar)
+
+    # A preloaded file with different bytes still requires a verified replacement.
+    jar.write_bytes(b"unexpected")
+    other = BarCodeReader(cache_dir=tmp_path, build_dir=tmp_path / "missing",
+                          java_command="java")
+    with pytest.raises(PermissionError, match="read-only cache"):
+        other._ensure_jar()
+    assert jar.read_bytes() == b"unexpected"

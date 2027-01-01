@@ -1,5 +1,8 @@
 ## Unreleased
 
+- Identify session startup, in-memory requests and file positions in timeout errors without printing file paths. Reopen the session after a timeout.
+- Reuse a verified Runner from a read-only cache. Downloads and replacements still use the writer lock.
+- Add `doctor --require-release` to check an explicit or locally built Runner against the package's published digest without executing it.
 - Prefer an existing literal filename over glob matching in the reader, session and CLI. Keep existing directory prefixes literal and skip directories when expanding patterns.
 
 ## 1.3.0 (29 December 2026)

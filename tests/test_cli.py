@@ -148,3 +148,30 @@ def test_doctor_explains_a_cold_release_cache(tmp_path, monkeypatch, capsys):
     assert report["source"] == "cache"
     assert "first decode" in report["problems"][-1]
     assert not list(tmp_path.iterdir())
+
+
+def test_doctor_can_require_an_exact_release_jar(session_jar, tmp_path, monkeypatch, capsys):
+    from pyzxing.config import Config
+    from pyzxing.utils import sha256
+
+    jar = tmp_path / "runner.jar"
+    shutil.copyfile(session_jar, jar)
+    monkeypatch.setattr(Config, "JAR_SHA256", sha256(jar))
+    args = ["doctor", "--json", "--jar-path", str(jar)]
+    assert main(args + ["--require-release"]) == 0
+    assert json.loads(capsys.readouterr().out)["ready"]
+
+    # A repack can still contain all the expected classes and version metadata.
+    with jar.open("ab") as stream:
+        stream.write(b"repacked")
+    assert main(args) == 0
+    assert json.loads(capsys.readouterr().out)["ready"]
+    assert main(args + ["--require-release"]) == 1
+    output = capsys.readouterr()
+    report = json.loads(output.out)
+    assert not report["ready"] and "checksum" in report["problems"][0]
+    assert str(tmp_path) not in output.out + output.err
+
+    monkeypatch.setattr(Config, "JAR_SHA256", "0" * 64)
+    assert main(args + ["--require-release"]) == 1
+    assert "published" in json.loads(capsys.readouterr().out)["problems"][0]

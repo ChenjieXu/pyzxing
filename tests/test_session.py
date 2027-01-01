@@ -134,8 +134,10 @@ def test_timeout_covers_startup_and_blocked_write(fake_java, handshake):
     )
     start = time.monotonic()
     reader = fake_java(script + "import time; time.sleep(15)", timeout=0.5)
-    with pytest.raises(DecodeTimeoutError), reader.session() as stream:
+    with pytest.raises(DecodeTimeoutError) as exc, reader.session() as stream:
         stream.decode_bytes(b"x" * (4 * 1024 * 1024))
+    phase = "request" if handshake else "startup"
+    assert phase in str(exc.value) and "new session" in str(exc.value)
     assert time.monotonic() - start < 5
 
 
@@ -178,6 +180,7 @@ def test_binary_segments_and_charset_are_per_request(session_reader):
 
 
 def test_can_open_a_fresh_session_after_user_error(session_reader, qr):
+    expected = None
     with pytest.raises(
         RuntimeError, match="application error"
     ), session_reader.session() as first:
@@ -196,3 +199,18 @@ def test_decode_from_exception_handler(session_reader, qr):
     except ValueError:
         with session_reader.session() as stream:
             assert stream.decode(qr)[0]["text"]
+
+
+def test_timeout_identifies_batch_position_without_paths(fake_java, tmp_path):
+    # No response after the handshake. The batch must stop at the first input.
+    reader = fake_java('print("PYZXING/1"); import time; time.sleep(15)', timeout=0.5)
+    for name in ("private-one.png", "private-two.png"):
+        (tmp_path / name).touch()
+    with reader.session() as stream:
+        with pytest.raises(DecodeTimeoutError) as exc:
+            stream.decode(tmp_path / "*.png")
+        message = str(exc.value)
+        assert "file 1 of 2" in message and "new session" in message
+        assert "private-one" not in message and str(tmp_path) not in message
+        with pytest.raises(DecodeError, match="closed"):
+            stream.decode(tmp_path / "*.png")

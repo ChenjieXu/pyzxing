@@ -38,7 +38,7 @@ def _version(jar, artifact):
     raise ValueError("Missing version")
 
 
-def _doctor(path):
+def _doctor(path, *, require_release=False):
     """Check local files only. Never launch a JAR or print user-specific paths."""
     java = shutil.which(PlatformUtils.get_java_command())
     reader = BarCodeReader(jar_path=path, java_command=java or "java")
@@ -62,9 +62,14 @@ def _doctor(path):
     if not report["java"] or report["java"] < 17:
         problems.append("Install Java 17 or newer and check PATH.")
     try:
-        if source in ("cache", "installed") and sha256(jar) != Config.JAR_SHA256:
+        if require_release and Config.JAR_SHA256 == "0" * 64:
+            problems.append("This development build has no published Runner checksum.")
+        elif (
+            require_release or source in ("cache", "installed")
+        ) and sha256(jar) != Config.JAR_SHA256:
             problems.append(
-                "Runner checksum mismatch. Select a verified JAR with --jar-path."
+                f"Runner checksum mismatch. Use {Config.JAR_FILENAME} from the "
+                f"v{Config.RUNNER_VERSION} release."
             )
         else:
             with ZipFile(jar) as archive:
@@ -132,6 +137,11 @@ def main(argv=None):
     doctor = commands.add_parser(
         "doctor", help="Inspect Java and local Runner files offline"
     )
+    doctor.add_argument(
+        "--require-release",
+        action="store_true",
+        help="Require the published Runner SHA-256 even for explicit and local builds",
+    )
     decode = commands.add_parser("decode", help="Read one image or a quoted glob")
     for command in (doctor, decode):
         command.add_argument("--jar-path", help="Path to a pyzxing Runner JAR")
@@ -163,7 +173,7 @@ def main(argv=None):
     )
     args = parser.parse_args(argv)
     if args.command == "doctor":
-        report = _doctor(args.jar_path)
+        report = _doctor(args.jar_path, require_release=args.require_release)
         if args.json:
             print(json.dumps(report))
         else:

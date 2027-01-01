@@ -675,7 +675,7 @@ jobs:
           path: dist/
 
       - name: Publish distributions
-        uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b # release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           skip-existing: true
 
@@ -716,7 +716,8 @@ jobs:
       - name: Decode outside the checkout with an empty cache and no explicit JAR
         working-directory: ${{ runner.temp }}
         run: |
-          export HOME="$(mktemp -d)"
+          HOME=$(mktemp -d)
+          export HOME
           public/bin/python -I -m pyzxing decode "$GITHUB_WORKSPACE/src/resources/code39.png" --json > result.json
           jq -e '.[0].format == "CODE_39" and .[0].text == "TEST-SHEET"' result.json
           public/bin/python -I -m pyzxing doctor --json | jq -e '.ready and .source == "cache"'

@@ -22,6 +22,22 @@ Before the first decode or session, the Runner may be missing. Run the
 :doc:`quickstart` sample with network access to download and verify it,
 then run the doctor again.
 
+Verify a staged release (development version)
+---------------------------------------------
+
+When staging an offline deployment, require an exact match with the
+Runner digest embedded in the installed Python package.
+
+.. code-block:: console
+
+   python -m pyzxing doctor --require-release --jar-path runner.jar --json
+
+This checks the selected file without running it or using the network.
+A different build or a development package without a published checksum
+returns exit code 1. Omit the flag when intentionally testing a custom
+build. For the released 1.3.0 CLI, follow the manual hash check in
+:doc:`deployment`.
+
 Read files
 ----------
 

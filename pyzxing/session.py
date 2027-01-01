@@ -71,7 +71,7 @@ class DecodeSession:
         self._closed = False
 
     def _start(self):
-        if self._io(self._process.stdout.read, len(_READY)) != _READY:
+        if self._io(self._process.stdout.read, len(_READY), phase="startup") != _READY:
             raise DecodeError(
                 "Runner did not acknowledge --session. Build the current Java Runner "
                 "and pass its JAR via jar_path. The v1.2.2 release only supports one-shot decoding."
@@ -91,7 +91,7 @@ class DecodeSession:
             finally:
                 process.stdout.close()
 
-    def _io(self, function, *args):
+    def _io(self, function, *args, phase):
         try:
             return self._worker.submit(function, *args).result(timeout=self._timeout)
         except BaseException as exc:
@@ -100,7 +100,8 @@ class DecodeSession:
             self._abort()
             if isinstance(exc, FutureTimeout):
                 raise DecodeTimeoutError(
-                    f"ZXing session exceeded the {self._timeout}s timeout"
+                    f"ZXing session exceeded the {self._timeout}s timeout during "
+                    f"{phase}. Open a new session before retrying."
                 ) from exc
             if isinstance(exc, OSError):
                 raise DecodeError(f"Java session I/O failed: {exc}") from exc
@@ -129,7 +130,9 @@ class DecodeSession:
             raise DecodeError("Truncated Runner session response")
         return subprocess.CompletedProcess(process.args, code, data, b"")
 
-    def _request(self, uri, args, body=b"", **dimensions):
+    def _request(
+        self, uri, args, body: bytes | memoryview = b"", *, phase="request", **dimensions
+    ):
         header = json.dumps(
             {"args": [uri, *args], "size": len(body), **dimensions},
             separators=(",", ":"),
@@ -139,7 +142,7 @@ class DecodeSession:
         with self._lock:
             if self._closed:
                 raise DecodeError("Decode session is closed")
-            result = self._io(self._exchange, header, body)
+            result = self._io(self._exchange, header, body, phase=phase)
             try:
                 return _parse_jsonl_process(result, uri)
             except DecodeError as exc:
@@ -150,11 +153,12 @@ class DecodeSession:
     def decode(self, filename_pattern, **hints):
         """Decode files in sorted path order using the standard decode hints."""
         args = _hint_args(**hints)
-        return [
-            record
-            for path in _input_files(filename_pattern)
-            for record in self._request(Path(path).resolve().as_uri(), args)
-        ]
+        paths = _input_files(filename_pattern)
+        rows = []
+        for index, path in enumerate(paths, 1):
+            uri = Path(path).resolve().as_uri()
+            rows.extend(self._request(uri, args, phase=f"file {index} of {len(paths)}"))
+        return rows
 
     def decode_bytes(self, data, **hints):
         """Decode a PNG, JPEG or other ImageIO image from a bytes-like object."""

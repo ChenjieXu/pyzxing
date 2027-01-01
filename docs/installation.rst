@@ -38,9 +38,33 @@ method per environment.
    python -m pyzxing --version
    java -version
 
-Run the :doc:`quickstart` sample, then run ``python -m pyzxing doctor --json``.
-Check for ``"ready": true``. The ``source`` field identifies where the Runner
-was found. See :doc:`deployment` for the lookup order.
+Activate the environment even when using its Python executable directly.
+On macOS the OpenJDK activation script sets ``JAVA_HOME``. A system Java
+executable may otherwise select a different runtime.
+
+The conda-forge 1.3.0 package includes the Runner and a QR sample.
+Check both from a directory outside the source checkout, without
+downloading a test image or warming a cache.
+
+.. code-block:: console
+
+   python -m pyzxing doctor --json
+
+Then run this in the same environment's Python interpreter.
+
+.. code-block:: python
+
+   import sys
+   from pathlib import Path
+   from pyzxing import BarCodeReader
+
+   sample = Path(sys.prefix) / "share/pyzxing/test-data/qrcode.png"
+   print(BarCodeReader().decode(sample)[0]["format"])
+
+Expect ``"source": "installed"``, ``"ready": true`` and ``b'QR_CODE'``.
+If the source is ``cache``, check ``conda list pyzxing`` and the active
+Python environment before relying on offline use. See :doc:`deployment`
+for the lookup order.
 
 Optional source build
 ---------------------

@@ -30,6 +30,33 @@ For example, if both ``scan[1].png`` and ``scan1.png`` exist, passing
 the folder named ``batch[1]``. On 1.3.0,
 use ``glob.escape(str(path))`` for a literal filename containing brackets.
 
+Choose a batch strategy
+-----------------------
+
+.. list-table::
+   :header-rows: 1
+
+   * - Goal
+     - Call
+     - Cost or trade-off
+   * - Handle errors separately
+     - Loop over ``reader.decode(path)``
+     - One JVM per file, one running at a time.
+   * - Overlap independent files
+     - ``reader.decode("labels/*.png")``
+     - For four or more files, up to four JVMs at once by default.
+       Reduce ``max_workers`` to limit concurrency.
+   * - Reuse a single JVM
+     - ``stream.decode("labels/*.png")`` inside ``reader.session()``
+     - One process handles files in sequence. Startup is paid once.
+
+Both glob calls return a flat list in sorted path order. A single photo
+may contribute several records, so group by ``filename`` rather than
+pairing files and results with ``zip``. If a glob raises an exception,
+the partial list is unavailable. To retain completed results while
+reusing a JVM, process one path per call inside a single session.
+See :doc:`benchmarks` to compare with your own workload.
+
 Decode hints
 ------------
 

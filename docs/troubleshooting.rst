@@ -38,6 +38,27 @@ Runner unavailable or incompatible
   The v1.2.2 JAR handles one-shot calls only. Use the matching
   v1.3.0 Runner with pyzxing 1.3.0.
 
+A cache lock fails after the doctor succeeds
+--------------------------------------------
+
+If the report shows ``source`` as ``cache`` and the error names a
+``.jar.lock`` file, check the cache directory permissions for the
+account running your application. Version 1.3.0 creates a lock even
+when the cached JAR is valid. For a read-only machine, use the
+:doc:`offline steps <deployment>` and pass the verified path to
+every invocation. Avoid deleting a lock while another process downloads.
+
+After a Python package upgrade
+------------------------------
+
+Check ``python -m pyzxing --version`` in the same environment and
+compare ``runner``, ``source`` and ``session`` in the doctor report.
+An explicit path to a previous JAR still takes precedence. Replace that
+path with the verified matching release, or omit it to use automatic
+resolution. Renaming an old JAR does not upgrade it. Repeat the
+:doc:`quickstart` and check your own fixtures before retiring the
+previous environment.
+
 No files found
 --------------
 
@@ -81,7 +102,30 @@ Timeouts or large files
 
 ``DecodeTimeoutError`` means Java exceeded the configured timeout.
 Set ``BarCodeReader(timeout=...)`` in seconds. A timed-out session must
-be reopened. ``FileTooLargeError`` means the input exceeds the 50 MiB
+be reopened. The development version distinguishes startup, an
+in-memory request and the one-based position in a sorted file batch.
+For example, ``file 3 of 8`` identifies the third input, regardless of
+the number of barcodes decoded earlier.
+
+For a single file, retry at most once in a new session if a retry is
+appropriate. Catch the timeout outside the context manager so the old
+process has exited. This example lets a second failure propagate.
+
+.. code-block:: python
+
+   from pyzxing import BarCodeReader, DecodeTimeoutError
+
+   reader = BarCodeReader(timeout=5)
+   for attempt in range(2):
+       try:
+           with reader.session() as stream:
+               rows = stream.decode("code39.png")
+           break
+       except DecodeTimeoutError:
+           if attempt:
+               raise
+
+``FileTooLargeError`` means the input exceeds the 50 MiB
 limit. For a session array, check ``frame.nbytes``. If a compressed
 image fits the limit, pass its bytes to ``stream.decode_bytes()``.
 

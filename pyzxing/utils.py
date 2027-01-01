@@ -11,8 +11,14 @@ from urllib.request import urlopen
 def get_file(fname, origin, cache_dir=None, expected_sha256=None, timeout=30):
     """Return a verified cache entry, replacing it only after a successful download."""
     cache_dir = os.path.expanduser(cache_dir if cache_dir is not None else "~/.local")
-    os.makedirs(cache_dir, exist_ok=True)
     fpath = os.path.join(cache_dir, fname)
+    # Writers publish by atomic replacement. A verified hit needs no write
+    # access, including on a pre-provisioned, read-only deployment.
+    if expected_sha256 is not None and os.path.isfile(fpath) and sha256(fpath) == expected_sha256:
+        return fpath
+
+    # Check again after acquiring the lock in case another writer finished.
+    os.makedirs(cache_dir, exist_ok=True)
     with _file_lock(fpath + ".lock", timeout=max(timeout * 4, 120)):
         if os.path.isfile(fpath) and (
             expected_sha256 is None or sha256(fpath) == expected_sha256
