@@ -304,7 +304,20 @@ class BarCodeReader:
 def _input_files(filename_pattern):
     if not filename_pattern:
         raise ValueError("filename_pattern must be a non-empty path or glob")
-    filenames = sorted(glob.glob(osp.abspath(osp.expanduser(filename_pattern))))
+    path = osp.abspath(osp.expanduser(filename_pattern))
+    # An existing scan[1].png must not silently resolve to scan1.png.
+    if osp.isfile(path):
+        filenames = [path]
+    else:
+        # Preserve a literal directory prefix in batch[1]/day*/scan[12].png.
+        directory = osp.dirname(path)
+        while not osp.isdir(directory):
+            parent = osp.dirname(directory)
+            if parent == directory:
+                break
+            directory = parent
+        pattern = glob.escape(directory) + path[len(directory):]
+        filenames = sorted(match for match in glob.iglob(pattern) if osp.isfile(match))
     if not filenames:
         raise FileNotFoundError(f"No files found: {filename_pattern}")
 

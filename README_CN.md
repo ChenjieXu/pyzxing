@@ -52,6 +52,8 @@ for item in reader.decode(sample if sample.exists() else "code39.png"):
 `filename` 的字典，因此应先检查 `"text"` 字段。路径不存在或通配符没有匹配到文件时，
 会抛出 `FileNotFoundError`。
 
+当前源码优先读取实际存在的文件，例如 `scan[1].png`。通配符会保留路径开头实际存在的目录名，例如 `batch[1]/*.png` 搜索的就是该目录。匹配到的目录会跳过。使用 1.3.0 时，请用 `glob.escape(str(path))` 转义文件名中的方括号。
+
 ## 选择输入方式
 
 | 输入 | 调用方式 | 说明 |

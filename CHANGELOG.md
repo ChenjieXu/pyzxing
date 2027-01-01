@@ -1,3 +1,7 @@
+## Unreleased
+
+- Prefer an existing literal filename over glob matching in the reader, session and CLI. Keep existing directory prefixes literal and skip directories when expanding patterns.
+
 ## 1.3.0 (29 December 2026)
 
 Use Java 17 or newer. The first decode or session start fetches the matching

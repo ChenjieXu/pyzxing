@@ -56,6 +56,8 @@ Expected output is `CODE_39 TEST-SHEET`. An image with no readable barcode
 contributes a dictionary containing only `filename`, so check for `"text"`
 before reading it. A path or glob with no matches raises `FileNotFoundError`.
 
+The current source reads an existing file such as `scan[1].png` literally. Globs preserve existing directory names in the path prefix, so `batch[1]/*.png` searches that folder. Directory matches are skipped. On 1.3.0, use `glob.escape(str(path))` to escape brackets in filenames.
+
 ## Choose an input
 
 | Input | Call | Details |

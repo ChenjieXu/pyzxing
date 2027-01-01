@@ -595,8 +595,10 @@ def test_progress_preserves_weighted_metrics(capsys, verbose):
 def test_download_is_quiet_and_atomic_on_checksum_failure(monkeypatch, tmp_path, capsys):
     import io
 
-    response = io.BytesIO(b"wrong")
-    response.headers = {"Content-Length": "5"}
+    class Response(io.BytesIO):
+        headers = {"Content-Length": "5"}
+
+    response = Response(b"wrong")
     monkeypatch.setattr("pyzxing.utils.urlopen", lambda *a, **k: response)
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         get_file("runner.jar", "https://example.invalid", tmp_path, expected_sha256="f" * 64)
@@ -626,3 +628,45 @@ def test_progress_unknown_total_and_stateful_metrics(capsys):
     output = capsys.readouterr().out
     assert "5/Unknown" in output
     assert "latest: 1.5000" in output
+
+
+def test_existing_path_beats_glob_even_with_a_matching_sibling(tmp_path):
+    from pyzxing.reader import _input_files
+
+    literal = tmp_path / "scan[1].png"
+    literal.touch()
+    (tmp_path / "scan1.png").touch()
+    assert _input_files(literal) == [str(literal)]
+
+
+def test_glob_keeps_file_order_and_skips_directories(tmp_path):
+    from pyzxing.reader import _input_files
+
+    (tmp_path / "scan2.png").mkdir()
+    files = [tmp_path / "scan1.png", tmp_path / "scan3.png"]
+    for path in reversed(files):
+        path.touch()
+    assert _input_files(tmp_path / "scan[1-3].png") == list(map(str, files))
+    with pytest.raises(FileNotFoundError):
+        _input_files(tmp_path / "scan2.png")
+
+
+def test_glob_below_literal_directories_and_character_classes(tmp_path):
+    from pyzxing.reader import _input_files
+
+    for name in ("batch[1]", "batch1", "batch2"):
+        folder = tmp_path / name / "day1"
+        folder.mkdir(parents=True)
+        for number in (1, 2):
+            (folder / f"scan{number}.png").touch()
+
+    literal = tmp_path / "batch[1]"
+    assert _input_files(literal / "day1" / "*.png") == [
+        str(literal / "day1" / f"scan{n}.png") for n in (1, 2)
+    ]
+    assert _input_files(literal / "day*" / "scan[1].png") == [
+        str(literal / "day1" / "scan1.png")
+    ]
+    assert _input_files(tmp_path / "batch[12]" / "day1" / "scan[1].png") == [
+        str(tmp_path / f"batch{n}" / "day1" / "scan1.png") for n in (1, 2)
+    ]

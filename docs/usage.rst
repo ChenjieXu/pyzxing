@@ -23,6 +23,13 @@ four workers by default. Use ``max_workers=1`` for sequential processing.
 If a file fails, the call raises an exception. To handle failures
 individually, pass one path per call and catch exceptions inside the loop.
 
+In the current source an existing file takes precedence over glob syntax.
+For example, if both ``scan[1].png`` and ``scan1.png`` exist, passing
+``scan[1].png`` reads the first file. Globs skip directories. An existing directory prefix is literal, so
+``batch[1]/scan[12].png`` can match ``scan1.png`` and ``scan2.png`` in
+the folder named ``batch[1]``. On 1.3.0,
+use ``glob.escape(str(path))`` for a literal filename containing brackets.
+
 Decode hints
 ------------
 
