@@ -30,7 +30,9 @@ python -m pip install pyzxing==1.3.0
 首次解码或启动会话时，pyzxing 会自动下载配套的 Java Runner，校验 SHA-256 后缓存，无需手动编译。
 `python -m pyzxing doctor` 只检查本地环境，首次使用前可能会提示找不到 Runner。
 
-也可以运行 `conda install -c conda-forge pyzxing`。conda-forge 的更新可能晚于 PyPI，请确认安装的版本。
+如果使用 conda，可以运行 `conda create -n barcode -c conda-forge python=3.12 pyzxing=1.3.0`，再执行
+`conda activate barcode`。[conda-forge 的 1.3.0 构建](https://anaconda.org/conda-forge/pyzxing/files)
+要求 Python 3.10 及以上，会同时安装 OpenJDK 17 或更高版本。使用 Python 3.8 或 3.9 时，请选择上方的 pip 安装方式。
 
 将[示例条码 code39.png](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/src/resources/code39.png)
 保存到当前工作目录。如果在源码根目录运行，下面的示例会直接使用仓库里的图片。

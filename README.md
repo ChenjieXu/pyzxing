@@ -33,8 +33,10 @@ matching Java Runner and verifies its SHA-256 before caching it. No build
 is required. `python -m pyzxing doctor` checks local files only, so it may
 report a missing Runner before the first use.
 
-If you use `conda install -c conda-forge pyzxing`, check the installed
-version. The conda-forge package may lag behind PyPI.
+For a separate conda environment, run
+`conda create -n barcode -c conda-forge python=3.12 pyzxing=1.3.0` and
+`conda activate barcode`. The [conda-forge build](https://anaconda.org/conda-forge/pyzxing/files)
+requires Python 3.10+ and pulls in OpenJDK 17 or newer. Use pip for Python 3.8 or 3.9.
 
 Save [code39.png](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/src/resources/code39.png)
 in your working directory. From the repository root, the example uses the included copy.

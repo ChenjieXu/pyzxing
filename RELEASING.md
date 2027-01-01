@@ -308,11 +308,19 @@ the canonical Runner, wheel, or sdist with a rebuild.
 
 ## 6. Post-publication checks
 
-From an empty Runner cache, install from PyPI and confirm that the configured
-GitHub URL downloads the existing asset and verifies its committed SHA-256.
-Check that GitHub has the exact six-asset set (JAR, checksum, source commit,
-reproducibility proof, wheel, and sdist), and that PyPI reports the same package
-version.
+The read-only `verify-pypi` job follows the upload, including on reruns that
+skip existing files. It compares both public PyPI digests with the immutable
+GitHub distributions, rejects yanked files, and installs the hash-pinned
+public wheel. Outside the checkout, an empty home directory forces the first
+decode to fetch the Runner. The Code 39 fixture must decode to `TEST-SHEET`
+and `doctor` must report a ready cache.
+
+A failure here can occur **after publication**. Check the public files before
+retrying. For a local comparison, download the tag's original wheel and sdist
+into an empty directory and run `python scripts/verify_pypi.py v1.3.0 dist`
+with the matching tag and directory. If the index is still propagating or
+GitHub was unavailable, retry the failed verification job. If hashes differ,
+stop and investigate the release provenance. Never replace a published file.
 
 Post issue resolutions only with the final version and recorded evidence:
 
@@ -330,9 +338,11 @@ Post issue resolutions only with the final version and recorded evidence:
 ## 7. Update conda-forge
 
 The upstream workflow never uploads directly to the `conda-forge` channel.
-The repository recipe is structurally ready to fetch and install the canonical
-JAR, but its zero checksum and empty source-commit placeholders intentionally
-make a pre-promotion build fail. After PyPI and the canonical GitHub assets are
+The local recipe tests the promoted Runner. Its Python and OpenJDK constraints
+can differ from the published feedstock. Check the actual package metadata
+and test the default reader before updating installation guidance.
+
+After PyPI and the canonical GitHub assets are
 available, update
 [`conda-forge/pyzxing-feedstock`](https://github.com/conda-forge/pyzxing-feedstock)
 with the new version, PyPI sdist SHA-256, the canonical JAR source/checksum,

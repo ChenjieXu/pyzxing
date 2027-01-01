@@ -23,13 +23,24 @@ caching it. See :doc:`deployment` for offline use.
 Try the :doc:`quickstart` sample first. The :doc:`doctor command <cli>`
 checks local files only and may report a missing Runner before the first use.
 
-If you use conda-forge, check the version available for your environment.
-New releases can arrive on conda-forge later than on PyPI.
+Conda environment
+-----------------
+
+The `conda-forge 1.3.0 build <https://anaconda.org/conda-forge/pyzxing/files>`_
+requires Python 3.10 or newer and installs OpenJDK 17 or newer as a dependency.
+Use the pip instructions above for Python 3.8 or 3.9. Choose one installation
+method per environment.
 
 .. code-block:: console
 
-   conda install -c conda-forge pyzxing
-   conda list pyzxing
+   conda create -n barcode -c conda-forge python=3.12 pyzxing=1.3.0
+   conda activate barcode
+   python -m pyzxing --version
+   java -version
+
+Run the :doc:`quickstart` sample, then run ``python -m pyzxing doctor --json``.
+Check for ``"ready": true``. The ``source`` field identifies where the Runner
+was found. See :doc:`deployment` for the lookup order.
 
 Optional source build
 ---------------------
