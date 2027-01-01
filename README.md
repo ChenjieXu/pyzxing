@@ -15,12 +15,9 @@ Read barcodes and QR codes in Python with [ZXing](https://github.com/zxing/zxing
 Decode a shipping label, scan a folder of images or process camera frames.
 Results include text, binary segments, points and orientation.
 
-[**pyzxing 1.3.0**](https://github.com/ChenjieXu/pyzxing/releases/tag/v1.3.0)
-uses ZXing 3.6.0 and adds a command line, reusable Java sessions and an
-optional retry for isolated QR codes.
-
-With pyzxing **1.4 or later**, compare read settings offline without printing label text.
-[See the diagnostic example](#compare-read-settings-offline).
+**pyzxing 1.4** uses ZXing 3.6.0. [Compare read settings offline](#compare-read-settings-offline)
+without printing label text. For the latest published version, check
+[PyPI](https://pypi.org/project/pyzxing/) and `python -m pyzxing --version`.
 
 ## Read your first barcode
 
@@ -28,7 +25,7 @@ For the published package, use Python 3.8–3.14 and Java 17+ on Linux, macOS or
 
 ```bash
 java -version
-python -m pip install pyzxing==1.3.0
+python -m pip install --upgrade pyzxing
 ```
 
 On the first decode or session start, pyzxing automatically downloads the
@@ -86,8 +83,7 @@ fails, call `stream.decode(path)` in a loop and save each result as it arrives.
 
 ## Try the examples
 
-Run the following examples from the [v1.3.0 source directory](https://github.com/ChenjieXu/pyzxing/archive/refs/tags/v1.3.0.zip)
-to use the included images. The pip installation above can run them directly.
+Run examples from the source directory for your installed version. Download the matching source archive from [Releases](https://github.com/ChenjieXu/pyzxing/releases) to get the sample images.
 For offline use, pass a verified Runner to `BarCodeReader(jar_path=...)` or
 use `--jar-path` on the command line. The [offline deployment guide](https://pyzxing.xiaolaohu.space/en/latest/deployment.html#offline-use)
 covers wheel collection, Runner verification and a test without network

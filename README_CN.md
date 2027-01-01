@@ -15,10 +15,8 @@
 可以读取一张快递面单、批量扫描文件夹，或逐帧处理相机图像。
 结果包含文本、二进制数据段、定位点和方向信息。
 
-[**pyzxing 1.3.0**](https://github.com/ChenjieXu/pyzxing/releases/tag/v1.3.0)
-使用 ZXing 3.6.0，新增命令行工具、常驻 Java 会话和可选的单个二维码重试功能。
-
-使用 **1.4 及以上版本**可以[离线对比读取设置](#离线对比读取设置)，不输出标签内容。
+**pyzxing 1.4** 使用 ZXing 3.6.0，支持[离线对比读取设置](#离线对比读取设置)，不输出标签内容。
+请通过 [PyPI](https://pypi.org/project/pyzxing/) 查看已发布版本，用 `python -m pyzxing --version` 核对本地版本。
 
 ## 识别第一张条码
 
@@ -26,7 +24,7 @@
 
 ```bash
 java -version
-python -m pip install pyzxing==1.3.0
+python -m pip install --upgrade pyzxing
 ```
 
 首次解码或启动会话时，pyzxing 会自动下载配套的 Java Runner，校验 SHA-256 后缓存，无需手动编译。
@@ -80,8 +78,7 @@ for item in reader.decode(sample if sample.exists() else "code39.png"):
 
 ## 运行示例
 
-下载并解压 [v1.3.0 源码](https://github.com/ChenjieXu/pyzxing/archive/refs/tags/v1.3.0.zip)，在根目录运行以下示例即可使用随附的图片。
-上面通过 pip 安装的版本可以直接运行这些示例。离线使用时，向 `BarCodeReader` 传入已校验 JAR 的路径
+请从 [Releases](https://github.com/ChenjieXu/pyzxing/releases) 下载并解压与安装版本一致的源码，在根目录运行以下示例即可使用随附的图片。离线使用时，向 `BarCodeReader` 传入已校验 JAR 的路径
 `jar_path`，或在命令行指定 `--jar-path`。[离线部署指南](https://pyzxing.xiaolaohu.space/en/latest/deployment.html#offline-use)介绍如何准备依赖包、核对 Runner 和验证解码。1.3.0 即使已有缓存也需要创建锁文件，缓存目录只读时请显式指定已核验的 JAR。
 
 ### 从一张照片读出七个条码

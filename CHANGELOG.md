@@ -1,4 +1,6 @@
-## Unreleased
+## 1.4.0
+
+Use Java 17 or newer and the matching 1.4.0 Runner. ZXing remains at 3.6.0. Existing decode defaults are unchanged.
 
 - Compare one local image across default, filtered, single and pure settings with `pyzxing diagnose`. The offline report shows format counts, symbology identifiers, group separator placement and differences from the default read without printing paths or decoded text.
 

@@ -22,7 +22,7 @@ Before the first decode or session, the Runner may be missing. Run the
 :doc:`quickstart` sample with network access to download and verify it,
 then run the doctor again.
 
-Verify a staged release (development version)
+Verify a staged release (1.4 or later)
 ---------------------------------------------
 
 When staging an offline deployment, require an exact match with the

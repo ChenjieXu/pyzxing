@@ -20,17 +20,28 @@ The workflow uses OIDC and does not require a stored PyPI API token.
 
 Update the version, ZXing dependency, Java tests, fixtures, Maven Wrapper, and
 Runner implementation. Pin Maven, Maven plugins, and all Java dependencies.
-Then run:
+Even a Python-only release needs its own Runner. Synchronize the new version
+in `pyzxing/__version__.py`, the Maven project, `pyzxing/config.py` and
+`conda-recipe/meta.yaml`, including both Runner filenames. Set the two
+Runner digests to 64 zeros and both source commits to empty strings.
+Never reuse a published checksum for a new filename. Run the following
+from a clean source tree with the development dependencies installed:
 
 ```bash
 python scripts/verify_version_sync.py --allow-placeholders
 ./mvnw -f java-runner/pom.xml clean verify
+RUNNER_NAME=$(python scripts/verify_version_sync.py --allow-placeholders --print-runner-filename)
+export PYZXING_TEST_JAR="$PWD/java-runner/target/$RUNNER_NAME"
+python scripts/replay_regressions.py --jar "$PYZXING_TEST_JAR" --write
+python scripts/verify_release_evidence.py --allow-unfinalized-runner --jar "$PYZXING_TEST_JAR"
 python -m pytest tests/ -v
 python -m ruff check .
 git diff --check
 ```
 
-Commit and push the release-candidate source. Record its full commit SHA:
+Review and commit the generated `reports/runner-<version>.json` with the
+release-candidate source. This local evidence does not authorize publication.
+Push the candidate branch. Record its full commit SHA:
 
 ```bash
 RUNNER_SOURCE_COMMIT=$(git rev-parse HEAD)

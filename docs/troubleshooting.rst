@@ -105,7 +105,7 @@ Timeouts or large files
 
 ``DecodeTimeoutError`` means Java exceeded the configured timeout.
 Set ``BarCodeReader(timeout=...)`` in seconds. A timed-out session must
-be reopened. The development version distinguishes startup, an
+be reopened. Version 1.4 distinguishes startup, an
 in-memory request and the one-based position in a sorted file batch.
 For example, ``file 3 of 8`` identifies the third input, regardless of
 the number of barcodes decoded earlier.

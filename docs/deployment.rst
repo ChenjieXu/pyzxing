@@ -14,7 +14,7 @@ The first decode or session startup resolves the JAR in this order.
 #. The matching Maven output in ``java-runner/target`` or a custom ``build_dir``.
 #. A matching JAR installed under ``sys.prefix/share/pyzxing/runner``.
 #. The user cache or an automatic, verified download from the
-   `v1.3.0 release <https://github.com/ChenjieXu/pyzxing/releases/tag/v1.3.0>`_.
+   matching `GitHub release <https://github.com/ChenjieXu/pyzxing/releases>`_.
 
 Installed and cached release assets use the package's SHA-256.
 Explicit paths and local
@@ -23,6 +23,11 @@ during deployment. An invalid explicit path is an error.
 
 Offline use
 -----------
+
+For pyzxing 1.4 or later, download the wheel and NumPy from PyPI
+and the matching Runner from GitHub Releases and verify the Runner with
+``python -m pyzxing doctor --require-release --jar-path runner.jar``
+before using it. The pinned example below is for 1.3.0 only.
 
 On a connected machine matching the target OS, architecture and Python
 version, collect the wheel and its NumPy dependency. Download the
@@ -66,7 +71,7 @@ Both decodes should print ``TEST-SHEET``. The Python equivalent follows.
 
 An explicit path applies only to that reader or CLI invocation. Pass it
 again on subsequent runs. See :doc:`cli` for the optional release check
-in the development version.
+in version 1.4.
 
 Runner cache
 ------------
@@ -75,8 +80,8 @@ For published PyPI installations, the default cache is
 ``~/.local/pyzxing`` on Linux and macOS and ``%LOCALAPPDATA%\pyzxing``
 on Windows. Use ``BarCodeReader(cache_dir=...)`` to change it. The
 published 1.3.0 reader needs write access for its lock even on a cache hit.
-For a read-only deployment, use the verified explicit path above. The
-development version can reuse a checksum-matching cached JAR without
+For a read-only deployment, use the verified explicit path above. Version
+1.4 can reuse a checksum-matching cached JAR without
 writing. Missing or invalid entries still require a writable cache and
 network access for replacement.
 

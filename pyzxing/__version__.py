@@ -1,6 +1,6 @@
 """Version information for pyzxing package."""
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 
 # For backward compatibility
 VERSION = __version__

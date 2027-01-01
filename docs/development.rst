@@ -51,7 +51,7 @@ checks the archived v1.2.2 reports separately.
 
 .. code-block:: console
 
-   python scripts/replay_regressions.py --jar java-runner/target/pyzxing-runner-1.3.0-zxing-3.6.0.jar
+   python scripts/replay_regressions.py --jar java-runner/target/pyzxing-runner-1.4.0-zxing-3.6.0.jar
    python scripts/verify_release_evidence.py --historical
 
 If the results change, review the differences before using

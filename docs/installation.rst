@@ -13,10 +13,11 @@ that runs your application.
 .. code-block:: console
 
    java -version
-   python -m pip install pyzxing==1.3.0
+   python -m pip install --upgrade pyzxing
+   python -m pyzxing --version
 
 The first decode or session start automatically downloads the matching
-Runner from the `1.3.0 release <https://github.com/ChenjieXu/pyzxing/releases/tag/v1.3.0>`_
+Runner from `GitHub Releases <https://github.com/ChenjieXu/pyzxing/releases>`_
 if one is not installed locally. The package verifies its SHA-256 before
 caching it. See :doc:`deployment` for offline use.
 
@@ -70,7 +71,7 @@ Optional source build
 ---------------------
 
 To modify or test the Runner, install JDK 17 and run the following commands
-from the `v1.3.0 source root <https://github.com/ChenjieXu/pyzxing/archive/refs/tags/v1.3.0.zip>`_.
+from the repository root of the version you want to build.
 The Maven wrapper downloads build tools and dependencies on first use.
 
 .. code-block:: console

@@ -9,6 +9,7 @@ import sys
 import pytest
 
 from pyzxing.__main__ import main
+from pyzxing.config import Config
 
 
 def cli(*args):
@@ -27,8 +28,8 @@ def test_doctor_inspects_jar_without_decoding(session_jar):
     assert run.returncode == 0, run.stderr
     result = json.loads(run.stdout)
     assert result["ready"] and result["session"]
-    assert result["zxing"] == "3.6.0"
-    assert result["runner"] == "1.3.0"
+    assert result["zxing"] == Config.DEFAULT_ZXING_VERSION
+    assert result["runner"] == Config.RUNNER_VERSION
     assert result["source"] == "explicit"
     assert str(session_jar.parent) not in run.stdout
 
@@ -137,7 +138,6 @@ def test_cli_separates_syntax_and_runtime_errors(capsys):
 
 
 def test_doctor_explains_a_cold_release_cache(tmp_path, monkeypatch, capsys):
-    from pyzxing.config import Config
 
     monkeypatch.setattr(Config, "JAR_SHA256", "a" * 64)
     monkeypatch.setattr("pyzxing.reader.build_jar_dir", str(tmp_path))
@@ -151,7 +151,6 @@ def test_doctor_explains_a_cold_release_cache(tmp_path, monkeypatch, capsys):
 
 
 def test_doctor_can_require_an_exact_release_jar(session_jar, tmp_path, monkeypatch, capsys):
-    from pyzxing.config import Config
     from pyzxing.utils import sha256
 
     jar = tmp_path / "runner.jar"

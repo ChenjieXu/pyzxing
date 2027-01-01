@@ -52,12 +52,14 @@ def test_missing_java_has_actionable_error(monkeypatch, tmp_path):
 
 
 def test_runner_release_coordinates_are_versioned():
-    assert Config.RUNNER_VERSION == "1.3.0"
+    from pyzxing.__version__ import __version__
+
+    assert Config.RUNNER_VERSION == __version__
     assert Config.DEFAULT_ZXING_VERSION == "3.6.0"
-    assert Config.JAR_FILENAME == "pyzxing-runner-1.3.0-zxing-3.6.0.jar"
+    name = f"pyzxing-runner-{__version__}-zxing-3.6.0.jar"
+    assert Config.JAR_FILENAME == name
     assert Config.get_jar_url() == (
-        "https://github.com/ChenjieXu/pyzxing/releases/download/v1.3.0/"
-        "pyzxing-runner-1.3.0-zxing-3.6.0.jar"
+        f"https://github.com/ChenjieXu/pyzxing/releases/download/v{__version__}/{name}"
     )
 
 
