@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Compare one local image across default, filtered, single and pure settings with `pyzxing diagnose`. The offline report shows format counts, symbology identifiers, group separator placement and differences from the default read without printing paths or decoded text.
+
 - Identify session startup, in-memory requests and file positions in timeout errors without printing file paths. Reopen the session after a timeout.
 - Reuse a verified Runner from a read-only cache. Downloads and replacements still use the writer lock.
 - Add `doctor --require-release` to check an explicit or locally built Runner against the package's published digest without executing it.

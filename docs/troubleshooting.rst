@@ -78,6 +78,9 @@ to verify your setup. Check the allowed formats, image focus, orientation
 and the blank area around the symbol. For a clean, isolated QR code, try
 the optional :doc:`QR retry <usage>` in pyzxing 1.3.
 
+For pyzxing 1.4 or later, try :ref:`diagnose` to compare filters and
+single-code settings without sharing the image or decoded text.
+
 If the Runner could not read the image at all, ``DecodeError.code`` may
 be ``INVALID_IMAGE`` or ``INPUT_READ_FAILED``. Verify that the image is
 readable and that its contents match a format supported by Java ImageIO.

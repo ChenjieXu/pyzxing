@@ -18,6 +18,8 @@
 [**pyzxing 1.3.0**](https://github.com/ChenjieXu/pyzxing/releases/tag/v1.3.0)
 使用 ZXing 3.6.0，新增命令行工具、常驻 Java 会话和可选的单个二维码重试功能。
 
+使用 **1.4 及以上版本**可以[离线对比读取设置](#离线对比读取设置)，不输出标签内容。
+
 ## 识别第一张条码
 
 正式版适用于 Linux、macOS 和 Windows。请准备 Python 3.8–3.14 和 Java 17 或更高版本。
@@ -92,6 +94,21 @@ python -m pyzxing decode src/resources/multibarcodes.jpg --json
 图中七个结果按条码在照片中的位置从上到下排列，实际返回顺序可能不同。
 
 ![七个 Code 39 条码及其对应的识别结果](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/docs/_static/scan-example.svg)
+
+### 离线对比读取设置
+
+请切换到 **1.4** 源码目录并运行 `./mvnw -f java-runner/pom.xml clean verify` 构建 Runner，
+也可以使用已缓存对应 Runner 的 1.4 安装包。1.3.0 没有此命令及 GS1 样例。
+
+```bash
+python -m pyzxing diagnose tests/resources/data-matrix/gs1.png --format DATA_MATRIX --json
+python -m pyzxing diagnose tests/resources/issue-38/4598.png --format QR_CODE
+```
+
+第一张样例返回 `]d2` 标识，开头和中间都带有组分隔符。第二张样例只有 `pure` 设置能读出结果。
+命令使用同一份图片在本机对比多组参数，不下载 Runner，也不显示路径和标签内容。
+某组参数能读出结果并不能说明失败原因，调整设置前请用已知标签核对。
+[命令行指南](https://pyzxing.xiaolaohu.space/en/latest/cli.html#diagnose)列出了参数对应关系和退出码。
 
 ### 连续扫码，复用同一个 JVM
 

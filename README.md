@@ -19,6 +19,9 @@ Results include text, binary segments, points and orientation.
 uses ZXing 3.6.0 and adds a command line, reusable Java sessions and an
 optional retry for isolated QR codes.
 
+With pyzxing **1.4 or later**, compare read settings offline without printing label text.
+[See the diagnostic example](#compare-read-settings-offline).
+
 ## Read your first barcode
 
 For the published package, use Python 3.8–3.14 and Java 17+ on Linux, macOS or Windows.
@@ -100,6 +103,23 @@ Each line joins the two `points` returned for a Code 39 label.
 The seven values are shown from top to bottom, regardless of decode order.
 
 ![Seven Code 39 labels with their decoded values](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/docs/_static/scan-example.svg)
+
+### Compare read settings offline
+
+Use the **1.4** source tree and build its Runner with `./mvnw -f java-runner/pom.xml clean verify`,
+or use an installed 1.4 package with its matching Runner already cached.
+The 1.3.0 package does not include this command or the GS1 example.
+
+```bash
+python -m pyzxing diagnose tests/resources/data-matrix/gs1.png --format DATA_MATRIX --json
+python -m pyzxing diagnose tests/resources/issue-38/4598.png --format QR_CODE
+```
+
+The first sample reports `]d2` with a leading and an internal group separator.
+The second reads only with the pure setting. Compare any result with a known
+label before changing your settings. The report omits paths and decoded text.
+See the [CLI guide](https://pyzxing.xiaolaohu.space/en/latest/cli.html#diagnose)
+for profile settings and exit codes.
 
 ### Scan repeatedly with one JVM
 

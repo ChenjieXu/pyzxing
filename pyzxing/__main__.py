@@ -10,7 +10,9 @@ import re
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from contextlib import nullcontext
+from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
 from . import BarCodeReader, PyZXingError
@@ -126,6 +128,77 @@ def _json_record(record):
     return data
 
 
+def _compare(stream, data, formats):
+    """Compare decoded text and symbology, never return identifying fields."""
+    hints = {"possible_formats": formats}
+    profiles = {"default": {}}
+    if formats is not None:
+        profiles["filtered"] = hints
+    profiles["single"] = dict(hints, multi=False)
+    profiles["pure"] = dict(hints, multi=False, pure_barcode=True)
+    report = []
+    baseline = None
+    for profile, options in profiles.items():
+        rows = [r for r in stream.decode_bytes(data, **options) if "text" in r]
+        found = Counter((r["format"], r["text"]) for r in rows)
+        if baseline is None:
+            baseline = found
+        identifiers = (r["metadata"].get("symbology_identifier", "") for r in rows)
+        report.append(
+            {
+                "profile": profile,
+                "formats": Counter(r["format"].decode() for r in rows),
+                "identifiers": Counter(
+                    i for i in identifiers if re.fullmatch(r"\][A-Za-z][0-9A-Za-z]", i)
+                ),
+                "leading_gs": sum(r["text"].startswith("\x1d") for r in rows),
+                "internal_gs": sum("\x1d" in r["text"][1:] for r in rows),
+                "same_as_default": found == baseline,
+            }
+        )
+    return report
+
+
+def _diagnose(args):
+    # Use one bounded snapshot even if the file changes during the comparison.
+    # Never echo exception details: OS and Runner errors can include user input.
+    problem = "Supply one non-empty local image up to 50 MiB."
+    try:
+        path = Path(args.image).expanduser()
+        if not path.is_file():
+            raise ValueError
+        with path.open("rb") as source:
+            data = source.read(Config.MAX_FILE_SIZE + 1)
+        if not data or len(data) > Config.MAX_FILE_SIZE:
+            raise ValueError
+        problem = (
+            "Check Java and the local Runner with pyzxing doctor or pass --jar-path."
+        )
+        reader = BarCodeReader(jar_path=args.jar_path)
+        reader._ensure_jar(allow_download=False)
+        with reader.session() as stream:
+            problem = "Check the image and --format. The comparison did not finish."
+            report = _compare(stream, data, args.format)
+    except (OSError, ValueError, RuntimeError):
+        print(f"pyzxing: {problem}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(report))
+    else:
+        for row in report:
+            counts = ", ".join(f"{name} x{n}" for name, n in row["formats"].items())
+            print(f"{row['profile']}: {counts or 'no read'}")
+            if counts:
+                ids = ", ".join(row["identifiers"]) or "unknown"
+                print(
+                    f"  identifiers: {ids}, leading GS: {row['leading_gs']}, "
+                    f"internal GS: {row['internal_gs']}"
+                )
+            if not row["same_as_default"]:
+                print("  Output differs from default. Check against a known label.")
+    return 0 if any(row["formats"] for row in report) else 3
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="pyzxing", description="Decode barcodes with ZXing."
@@ -143,15 +216,20 @@ def main(argv=None):
         help="Require the published Runner SHA-256 even for explicit and local builds",
     )
     decode = commands.add_parser("decode", help="Read one image or a quoted glob")
-    for command in (doctor, decode):
+    diagnose = commands.add_parser(
+        "diagnose", help="Compare read settings offline without printing decoded text"
+    )
+    diagnose.add_argument("image", help="One local image, no globs")
+    for command in (doctor, decode, diagnose):
         command.add_argument("--jar-path", help="Path to a pyzxing Runner JAR")
         command.add_argument(
             "--json", action="store_true", help="Print machine-readable JSON"
         )
     decode.add_argument("image", help="File path or quoted glob")
-    decode.add_argument(
-        "--format", help="Comma-separated formats, e.g. QR_CODE,CODE_128"
-    )
+    for command in (decode, diagnose):
+        command.add_argument(
+            "--format", help="Comma-separated formats, e.g. QR_CODE,CODE_128"
+        )
     decode.add_argument(
         "--single", action="store_true", help="At most one code per file"
     )
@@ -172,6 +250,8 @@ def main(argv=None):
         "--auto-retry", action="store_true", help="Retry a miss as one pure QR code"
     )
     args = parser.parse_args(argv)
+    if args.command == "diagnose":
+        return _diagnose(args)
     if args.command == "doctor":
         report = _doctor(args.jar_path, require_release=args.require_release)
         if args.json:

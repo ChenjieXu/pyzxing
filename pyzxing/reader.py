@@ -144,9 +144,9 @@ class BarCodeReader:
             return "installed", installed
         return "cache", osp.join(osp.expanduser(self.cache_dir), preset_jar_filename)
 
-    def _ensure_jar(self):
+    def _ensure_jar(self, *, allow_download=True):
         source, path = self._runner_candidate()
-        if source == "cache":
+        if source == "cache" and allow_download:
             if Config.JAR_SHA256 == "0" * 64:
                 raise DecodeError(
                     "This development build has no published Runner. Build it with "
@@ -156,11 +156,11 @@ class BarCodeReader:
                 preset_jar_filename, preset_jar_url, self.cache_dir,
                 expected_sha256=Config.JAR_SHA256, timeout=self.timeout,
             )
-        elif source == "installed":
+        elif source in ("cache", "installed"):
             actual = sha256(path)
             if actual != Config.JAR_SHA256:
                 raise DecodeError(
-                    "Installed Runner SHA-256 mismatch: expected "
+                    f"{source.capitalize()} Runner SHA-256 mismatch: expected "
                     f"{Config.JAR_SHA256}, got {actual}: {path}"
                 )
         elif not osp.isfile(path):
