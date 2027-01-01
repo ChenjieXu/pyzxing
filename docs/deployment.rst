@@ -24,20 +24,17 @@ during deployment. An invalid explicit path is an error.
 Offline use
 -----------
 
-For pyzxing 1.4 or later, download the wheel and NumPy from PyPI
-and the matching Runner from GitHub Releases and verify the Runner with
-``python -m pyzxing doctor --require-release --jar-path runner.jar``
-before using it. The pinned example below is for 1.3.0 only.
-
-On a connected machine matching the target OS, architecture and Python
-version, collect the wheel and its NumPy dependency. Download the
-`release Runner <https://github.com/ChenjieXu/pyzxing/releases/download/v1.3.0/pyzxing-runner-1.3.0-zxing-3.6.0.jar>`_
-as ``runner.jar`` and save :download:`code39.png <../src/resources/code39.png>`
-beside the wheelhouse. Keep Java 17 or newer available on the target.
+Use matching Python and Runner versions. For **1.4.0**, once the release
+is public, collect the wheel and its NumPy dependency on a connected
+machine matching the target OS, architecture and Python version.
+Save ``pyzxing-runner-1.4.0-zxing-3.6.0.jar`` from the v1.4.0 assets
+on `GitHub Releases <https://github.com/ChenjieXu/pyzxing/releases>`_
+as ``runner.jar``. Keep :download:`code39.png <../src/resources/code39.png>`
+beside the wheelhouse and install Java 17 or newer on the target.
 
 .. code-block:: console
 
-   python -m pip download --only-binary=:all: -d wheelhouse pyzxing==1.3.0
+   python -m pip download --only-binary=:all: -d wheelhouse pyzxing==1.4.0
 
 Transfer the directory, JAR and sample together. In a fresh Python
 environment on the target, run these commands before launching the JAR.
@@ -45,18 +42,19 @@ environment on the target, run these commands before launching the JAR.
 .. code-block:: console
 
    java -version
-   python -m pip install --no-index --find-links=wheelhouse pyzxing==1.3.0
+   python -m pip install --no-index --find-links=wheelhouse pyzxing==1.4.0
    python -m pip check
    python -m pip hash runner.jar
 
-For **1.3.0** the expected SHA-256 is
-``f4a195f4061b27ca803bc0caa490616ac934042686949a52c473fd7d98a76e8f``.
-Stop if it differs. The doctor in 1.3.0 checks the structure of an
-explicit JAR, so a successful report alone cannot confirm its origin.
+For **1.4.0** the expected SHA-256 is
+``e8ea95c1346f952bb804c7b1590b8027cc2065dd448cf78f3df8a21b8e5b29a3``.
+Stop if it differs. The first command below checks both the installed
+package's expected digest and the Runner structure without executing it.
+Only continue if it exits successfully and reports a ready session.
 
 .. code-block:: console
 
-   python -m pyzxing doctor --jar-path runner.jar --json
+   python -m pyzxing doctor --require-release --jar-path runner.jar --json
    python -m pyzxing decode code39.png --jar-path runner.jar
    python -m pyzxing decode code39.png --jar-path runner.jar --session
 
@@ -70,8 +68,12 @@ Both decodes should print ``TEST-SHEET``. The Python equivalent follows.
    print(reader.decode("code39.png")[0].get("text"))
 
 An explicit path applies only to that reader or CLI invocation. Pass it
-again on subsequent runs. See :doc:`cli` for the optional release check
-in version 1.4.
+again on subsequent runs.
+
+For existing **1.3.0** deployments the expected Runner SHA-256 is
+``f4a195f4061b27ca803bc0caa490616ac934042686949a52c473fd7d98a76e8f``.
+Use ``python -m pip hash runner.jar`` to check that version manually.
+The older doctor only checks the structure of an explicit JAR.
 
 Runner cache
 ------------

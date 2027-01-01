@@ -35,8 +35,8 @@ Runner unavailable or incompatible
 * **Checksum mismatch.** Reinstall the matching release or obtain its
   published JAR and verify the checksum. See :doc:`deployment`.
 * **No session handshake.** Check ``session`` in the doctor report.
-  The v1.2.2 JAR handles one-shot calls only. Use the matching
-  v1.3.0 Runner with pyzxing 1.3.0.
+  The v1.2.2 JAR handles one-shot calls only. Check that the Runner and
+  Python package have the same version, such as 1.4.0.
 
 A cache lock fails after the doctor succeeds
 --------------------------------------------

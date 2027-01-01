@@ -19,8 +19,8 @@ class Config:
     JAR_RELEASE_VERSION = RUNNER_VERSION
     JAR_URL_PREFIX = "https://github.com/ChenjieXu/pyzxing/releases/download/v{version}/"
     JAR_FILENAME = "pyzxing-runner-1.4.0-zxing-3.6.0.jar"
-    JAR_SHA256 = "0000000000000000000000000000000000000000000000000000000000000000"
-    RUNNER_SOURCE_COMMIT = ""
+    JAR_SHA256 = "e8ea95c1346f952bb804c7b1590b8027cc2065dd448cf78f3df8a21b8e5b29a3"
+    RUNNER_SOURCE_COMMIT = "e5525e9455ce1ce5187fd66da7ecca1587478576"
     
     # Performance settings
     PARALLEL_THRESHOLD = 3  # Files below this count use sequential processing

@@ -3,8 +3,8 @@
 {% set runner_version = "1.4.0" %}
 {% set zxing_version = "3.6.0" %}
 {% set runner_filename = "pyzxing-runner-1.4.0-zxing-3.6.0.jar" %}
-{% set runner_sha256 = "0000000000000000000000000000000000000000000000000000000000000000" %}
-{% set runner_source_commit = "" %}
+{% set runner_sha256 = "e8ea95c1346f952bb804c7b1590b8027cc2065dd448cf78f3df8a21b8e5b29a3" %}
+{% set runner_source_commit = "e5525e9455ce1ce5187fd66da7ecca1587478576" %}
 
 package:
   name: {{ name|lower }}
