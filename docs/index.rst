@@ -11,11 +11,13 @@ decodes images locally and returns text, byte segments and positions.
    After :doc:`installation`, the first decode or session start downloads
    and verifies the matching Runner automatically if needed.
 
+Save :download:`code39.png <../src/resources/code39.png>` in your working directory.
+
 .. code-block:: python
 
    from pyzxing import BarCodeReader
 
-   for row in BarCodeReader().decode("src/resources/code39.png"):
+   for row in BarCodeReader().decode("code39.png"):
        print(row.get("text", "No barcode found"))
 
 Where to start
@@ -27,6 +29,8 @@ Where to start
   with a persistent JVM and explains the decode hints.
 * **Interpret a result.** :doc:`results` covers empty results, binary payloads
   and orientation.
+* **Compare settings.** :ref:`diagnose` reports which profiles read a sample
+  without printing its contents.
 * **Run offline.** :doc:`deployment` shows how to select a local JAR and
   package it with an application.
 

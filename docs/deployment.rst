@@ -24,11 +24,10 @@ during deployment. An invalid explicit path is an error.
 Offline use
 -----------
 
-Use matching Python and Runner versions. For **1.4.0**, once the release
-is public, collect the wheel and its NumPy dependency on a connected
-machine matching the target OS, architecture and Python version.
-Save ``pyzxing-runner-1.4.0-zxing-3.6.0.jar`` from the v1.4.0 assets
-on `GitHub Releases <https://github.com/ChenjieXu/pyzxing/releases>`_
+Use the same release for the Python package and Runner. Collect the
+1.4.0 wheel and NumPy on a connected machine matching the target OS,
+architecture and Python version.
+Save the `v1.4.0 Runner <https://github.com/ChenjieXu/pyzxing/releases/download/v1.4.0/pyzxing-runner-1.4.0-zxing-3.6.0.jar>`_
 as ``runner.jar``. Keep :download:`code39.png <../src/resources/code39.png>`
 beside the wheelhouse and install Java 17 or newer on the target.
 
