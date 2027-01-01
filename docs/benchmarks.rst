@@ -48,6 +48,60 @@ open for a series of frames. Repeated reads of one image can benefit from
 OS caching. Measure your own inputs, including misses, before sizing a
 camera pipeline.
 
+Compare file batches
+--------------------
+
+Use a dedicated directory containing only the images to test, with a
+verified local Runner. Choose mixed inputs, including a photo with
+multiple labels and an image with no barcode. This example compares
+the complete records in order, including misses. It times startup and
+shutdown on each batch, with one unmeasured pass before six timed runs.
+
+.. code-block:: python
+
+   from pathlib import Path
+   from statistics import median
+   from time import perf_counter
+   from pyzxing import BarCodeReader
+
+   reader = BarCodeReader(jar_path="runner.jar")
+   folder = Path("labels")
+   files = sorted(folder.iterdir())
+   if len(files) < 4 or not all(p.is_file() and not p.name.startswith(".") for p in files):
+       raise ValueError("Provide at least four images without hidden or nested files")
+
+   def separate():
+       return [row for path in files for row in reader.decode(path)]
+
+   def batch():
+       return reader.decode(folder / "*")
+
+   def session():
+       with reader.session() as stream:
+           return stream.decode(folder / "*")
+
+   methods = [separate, batch, session]
+   expected = separate()
+   for method in methods[1:]:
+       if method() != expected:
+           raise ValueError(method.__name__)
+   times = {method: [] for method in methods}
+   for _ in range(6):
+       for method in methods:
+           start = perf_counter()
+           rows = method()
+           times[method].append(perf_counter() - start)
+           if rows != expected:
+               raise ValueError(method.__name__)
+       methods.append(methods.pop(0))
+   for method, values in times.items():
+       print(method.__name__, round(1000 * median(values), 1), "ms per batch")
+
+The glob calls include file discovery. The loop uses a prepared list.
+All methods use default decode hints. Equal results here establish
+agreement between transports, not accuracy against ground truth.
+Measure process memory separately so sampling does not distort timings.
+
 Reproduce small QR results
 --------------------------
 

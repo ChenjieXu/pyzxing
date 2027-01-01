@@ -1,3 +1,14 @@
+## 1.4.0
+
+Use Java 17 or newer and the matching 1.4.0 Runner. ZXing remains at 3.6.0. Existing decode defaults are unchanged.
+
+- Compare one local image across default, filtered, single and pure settings with `pyzxing diagnose`. The offline report shows format counts, symbology identifiers, group separator placement and differences from the default read without printing paths or decoded text.
+
+- Identify session startup, in-memory requests and file positions in timeout errors without printing file paths. Reopen the session after a timeout.
+- Reuse a verified Runner from a read-only cache. Downloads and replacements still use the writer lock.
+- Add `doctor --require-release` to check an explicit or locally built Runner against the package's published digest without executing it.
+- Prefer an existing literal filename over glob matching in the reader, session and CLI. Keep existing directory prefixes literal and skip directories when expanding patterns.
+
 ## 1.3.0 (29 December 2026)
 
 Use Java 17 or newer. The first decode or session start fetches the matching

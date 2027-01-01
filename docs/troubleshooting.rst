@@ -35,8 +35,29 @@ Runner unavailable or incompatible
 * **Checksum mismatch.** Reinstall the matching release or obtain its
   published JAR and verify the checksum. See :doc:`deployment`.
 * **No session handshake.** Check ``session`` in the doctor report.
-  The v1.2.2 JAR handles one-shot calls only. Use the matching
-  v1.3.0 Runner with pyzxing 1.3.0.
+  The v1.2.2 JAR handles one-shot calls only. Check that the Runner and
+  Python package have the same version, such as 1.4.0.
+
+A cache lock fails after the doctor succeeds
+--------------------------------------------
+
+If the report shows ``source`` as ``cache`` and the error names a
+``.jar.lock`` file, check the cache directory permissions for the
+account running your application. Version 1.3.0 creates a lock even
+when the cached JAR is valid. For a read-only machine, use the
+:doc:`offline steps <deployment>` and pass the verified path to
+every invocation. Avoid deleting a lock while another process downloads.
+
+After a Python package upgrade
+------------------------------
+
+Check ``python -m pyzxing --version`` in the same environment and
+compare ``runner``, ``source`` and ``session`` in the doctor report.
+An explicit path to a previous JAR still takes precedence. Replace that
+path with the verified matching release, or omit it to use automatic
+resolution. Renaming an old JAR does not upgrade it. Repeat the
+:doc:`quickstart` and check your own fixtures before retiring the
+previous environment.
 
 No files found
 --------------
@@ -56,6 +77,9 @@ This means the image was read and no barcode was found. Try a known sample
 to verify your setup. Check the allowed formats, image focus, orientation
 and the blank area around the symbol. For a clean, isolated QR code, try
 the optional :doc:`QR retry <usage>` in pyzxing 1.3.
+
+For pyzxing 1.4 or later, try :ref:`diagnose` to compare filters and
+single-code settings without sharing the image or decoded text.
 
 If the Runner could not read the image at all, ``DecodeError.code`` may
 be ``INVALID_IMAGE`` or ``INPUT_READ_FAILED``. Verify that the image is
@@ -81,7 +105,30 @@ Timeouts or large files
 
 ``DecodeTimeoutError`` means Java exceeded the configured timeout.
 Set ``BarCodeReader(timeout=...)`` in seconds. A timed-out session must
-be reopened. ``FileTooLargeError`` means the input exceeds the 50 MiB
+be reopened. Version 1.4 distinguishes startup, an
+in-memory request and the one-based position in a sorted file batch.
+For example, ``file 3 of 8`` identifies the third input, regardless of
+the number of barcodes decoded earlier.
+
+For a single file, retry at most once in a new session if a retry is
+appropriate. Catch the timeout outside the context manager so the old
+process has exited. This example lets a second failure propagate.
+
+.. code-block:: python
+
+   from pyzxing import BarCodeReader, DecodeTimeoutError
+
+   reader = BarCodeReader(timeout=5)
+   for attempt in range(2):
+       try:
+           with reader.session() as stream:
+               rows = stream.decode("code39.png")
+           break
+       except DecodeTimeoutError:
+           if attempt:
+               raise
+
+``FileTooLargeError`` means the input exceeds the 50 MiB
 limit. For a session array, check ``frame.nbytes``. If a compressed
 image fits the limit, pass its bytes to ``stream.decode_bytes()``.
 

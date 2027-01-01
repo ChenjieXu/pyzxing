@@ -13,29 +13,65 @@ that runs your application.
 .. code-block:: console
 
    java -version
-   python -m pip install pyzxing==1.3.0
+   python -m pip install --upgrade pyzxing
+   python -m pyzxing --version
 
 The first decode or session start automatically downloads the matching
-Runner from the `1.3.0 release <https://github.com/ChenjieXu/pyzxing/releases/tag/v1.3.0>`_
+Runner from `GitHub Releases <https://github.com/ChenjieXu/pyzxing/releases>`_
 if one is not installed locally. The package verifies its SHA-256 before
 caching it. See :doc:`deployment` for offline use.
 
 Try the :doc:`quickstart` sample first. The :doc:`doctor command <cli>`
 checks local files only and may report a missing Runner before the first use.
 
-If you use conda-forge, check the version available for your environment.
-New releases can arrive on conda-forge later than on PyPI.
+Conda environment
+-----------------
+
+The `conda-forge 1.3.0 build <https://anaconda.org/conda-forge/pyzxing/files>`_
+requires Python 3.10 or newer and installs OpenJDK 17 or newer as a dependency.
+Use the pip instructions above for Python 3.8 or 3.9. Choose one installation
+method per environment.
 
 .. code-block:: console
 
-   conda install -c conda-forge pyzxing
-   conda list pyzxing
+   conda create -n barcode -c conda-forge python=3.12 pyzxing=1.3.0
+   conda activate barcode
+   python -m pyzxing --version
+   java -version
+
+Activate the environment even when using its Python executable directly.
+On macOS the OpenJDK activation script sets ``JAVA_HOME``. A system Java
+executable may otherwise select a different runtime.
+
+The conda-forge 1.3.0 package includes the Runner and a QR sample.
+Check both from a directory outside the source checkout, without
+downloading a test image or warming a cache.
+
+.. code-block:: console
+
+   python -m pyzxing doctor --json
+
+Then run this in the same environment's Python interpreter.
+
+.. code-block:: python
+
+   import sys
+   from pathlib import Path
+   from pyzxing import BarCodeReader
+
+   sample = Path(sys.prefix) / "share/pyzxing/test-data/qrcode.png"
+   print(BarCodeReader().decode(sample)[0]["format"])
+
+Expect ``"source": "installed"``, ``"ready": true`` and ``b'QR_CODE'``.
+If the source is ``cache``, check ``conda list pyzxing`` and the active
+Python environment before relying on offline use. See :doc:`deployment`
+for the lookup order.
 
 Optional source build
 ---------------------
 
 To modify or test the Runner, install JDK 17 and run the following commands
-from the `v1.3.0 source root <https://github.com/ChenjieXu/pyzxing/archive/refs/tags/v1.3.0.zip>`_.
+from the repository root of the version you want to build.
 The Maven wrapper downloads build tools and dependencies on first use.
 
 .. code-block:: console

@@ -675,6 +675,49 @@ jobs:
           path: dist/
 
       - name: Publish distributions
-        uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b # release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           skip-existing: true
+
+  verify-pypi:
+    name: Check public PyPI files and first-use Runner download
+    needs: publish-pypi
+    if: always() && !cancelled() && needs.publish-pypi.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@0f481fcb613427c0f801b606911222b5b6f3083a # v5.5.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: python-distributions
+          path: dist/
+      - name: Allow for index propagation, then install the verified public wheel
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if url=$(python scripts/verify_pypi.py "$RELEASE_TAG" dist); then break; fi
+            if [ "$attempt" = 5 ]; then exit 1; fi
+            sleep 15
+          done
+          python -m venv "$RUNNER_TEMP/public"
+          "$RUNNER_TEMP/public/bin/python" -m pip install --no-cache-dir "$url"
+      - name: Decode outside the checkout with an empty cache and no explicit JAR
+        working-directory: ${{ runner.temp }}
+        run: |
+          HOME=$(mktemp -d)
+          export HOME
+          public/bin/python -I -m pyzxing decode "$GITHUB_WORKSPACE/src/resources/code39.png" --json > result.json
+          jq -e '.[0].format == "CODE_39" and .[0].text == "TEST-SHEET"' result.json
+          public/bin/python -I -m pyzxing doctor --json | jq -e '.ready and .source == "cache"'

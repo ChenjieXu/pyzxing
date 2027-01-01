@@ -15,8 +15,8 @@
 可以读取一张快递面单、批量扫描文件夹，或逐帧处理相机图像。
 结果包含文本、二进制数据段、定位点和方向信息。
 
-[**pyzxing 1.3.0**](https://github.com/ChenjieXu/pyzxing/releases/tag/v1.3.0)
-使用 ZXing 3.6.0，新增命令行工具、常驻 Java 会话和可选的单个二维码重试功能。
+**pyzxing 1.4** 使用 ZXing 3.6.0，支持[离线对比读取设置](#离线对比读取设置)，不输出标签内容。
+请通过 [PyPI](https://pypi.org/project/pyzxing/) 查看已发布版本，用 `python -m pyzxing --version` 核对本地版本。
 
 ## 识别第一张条码
 
@@ -24,13 +24,17 @@
 
 ```bash
 java -version
-python -m pip install pyzxing==1.3.0
+python -m pip install --upgrade pyzxing
 ```
 
 首次解码或启动会话时，pyzxing 会自动下载配套的 Java Runner，校验 SHA-256 后缓存，无需手动编译。
 `python -m pyzxing doctor` 只检查本地环境，首次使用前可能会提示找不到 Runner。
 
-也可以运行 `conda install -c conda-forge pyzxing`。conda-forge 的更新可能晚于 PyPI，请确认安装的版本。
+如果使用 conda，可以运行 `conda create -n barcode -c conda-forge python=3.12 pyzxing=1.3.0`，再执行
+`conda activate barcode`。[conda-forge 的 1.3.0 构建](https://anaconda.org/conda-forge/pyzxing/files)
+要求 Python 3.10 及以上，会同时安装 OpenJDK 17 或更高版本。使用 Python 3.8 或 3.9 时，请选择上方的 pip 安装方式。
+conda-forge 的 1.3.0 包自带 Runner 和二维码样例。激活环境后运行 `python -m pyzxing doctor --json`，
+报告中的 `"source": "installed"` 表示找到了环境内的 Runner。
 
 将[示例条码 code39.png](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/src/resources/code39.png)
 保存到当前工作目录。如果在源码根目录运行，下面的示例会直接使用仓库里的图片。
@@ -52,6 +56,8 @@ for item in reader.decode(sample if sample.exists() else "code39.png"):
 `filename` 的字典，因此应先检查 `"text"` 字段。路径不存在或通配符没有匹配到文件时，
 会抛出 `FileNotFoundError`。
 
+当前源码优先读取实际存在的文件，例如 `scan[1].png`。通配符会保留路径开头实际存在的目录名，例如 `batch[1]/*.png` 搜索的就是该目录。匹配到的目录会跳过。使用 1.3.0 时，请用 `glob.escape(str(path))` 转义文件名中的方括号。
+
 ## 选择输入方式
 
 | 输入 | 调用方式 | 说明 |
@@ -66,11 +72,14 @@ for item in reader.decode(sample if sample.exists() else "code39.png"):
 读取二维码中的原始字节段请使用 `byte_segments`。为兼容旧版本保留的 `raw` 字段存放的是
 `text` 的 UTF-8 编码。
 
+处理文件夹时，`reader.decode("images/*.png")` 默认最多同时运行四个 JVM。
+如果希望所有文件共用一个 JVM，在同一个会话内调用 `stream.decode("images/*.png")`。
+如果需要在中途失败时保留已完成的结果，请在会话内逐个调用 `stream.decode(path)`，每次成功后保存结果。
+
 ## 运行示例
 
-下载并解压 [v1.3.0 源码](https://github.com/ChenjieXu/pyzxing/archive/refs/tags/v1.3.0.zip)，在根目录运行以下示例即可使用随附的图片。
-上面通过 pip 安装的版本可以直接运行这些示例。离线使用时，向 `BarCodeReader` 传入已校验 JAR 的路径
-`jar_path`，或在命令行指定 `--jar-path`。
+请从 [Releases](https://github.com/ChenjieXu/pyzxing/releases) 下载并解压与安装版本一致的源码，在根目录运行以下示例即可使用随附的图片。离线使用时，向 `BarCodeReader` 传入已校验 JAR 的路径
+`jar_path`，或在命令行指定 `--jar-path`。[离线部署指南](https://pyzxing.xiaolaohu.space/en/latest/deployment.html#offline-use)介绍如何准备依赖包、核对 Runner 和验证解码。1.3.0 即使已有缓存也需要创建锁文件，缓存目录只读时请显式指定已核验的 JAR。
 
 ### 从一张照片读出七个条码
 
@@ -82,6 +91,21 @@ python -m pyzxing decode src/resources/multibarcodes.jpg --json
 图中七个结果按条码在照片中的位置从上到下排列，实际返回顺序可能不同。
 
 ![七个 Code 39 条码及其对应的识别结果](https://raw.githubusercontent.com/ChenjieXu/pyzxing/v1.3.0/docs/_static/scan-example.svg)
+
+### 离线对比读取设置
+
+请切换到 **1.4** 源码目录并运行 `./mvnw -f java-runner/pom.xml clean verify` 构建 Runner，
+也可以使用已缓存对应 Runner 的 1.4 安装包。1.3.0 没有此命令及 GS1 样例。
+
+```bash
+python -m pyzxing diagnose tests/resources/data-matrix/gs1.png --format DATA_MATRIX --json
+python -m pyzxing diagnose tests/resources/issue-38/4598.png --format QR_CODE
+```
+
+第一张样例返回 `]d2` 标识，开头和中间都带有组分隔符。第二张样例只有 `pure` 设置能读出结果。
+命令使用同一份图片在本机对比多组参数，不下载 Runner，也不显示路径和标签内容。
+某组参数能读出结果并不能说明失败原因，调整设置前请用已知标签核对。
+[命令行指南](https://pyzxing.xiaolaohu.space/en/latest/cli.html#diagnose)列出了参数对应关系和退出码。
 
 ### 连续扫码，复用同一个 JVM
 

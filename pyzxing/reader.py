@@ -144,9 +144,9 @@ class BarCodeReader:
             return "installed", installed
         return "cache", osp.join(osp.expanduser(self.cache_dir), preset_jar_filename)
 
-    def _ensure_jar(self):
+    def _ensure_jar(self, *, allow_download=True):
         source, path = self._runner_candidate()
-        if source == "cache":
+        if source == "cache" and allow_download:
             if Config.JAR_SHA256 == "0" * 64:
                 raise DecodeError(
                     "This development build has no published Runner. Build it with "
@@ -156,11 +156,11 @@ class BarCodeReader:
                 preset_jar_filename, preset_jar_url, self.cache_dir,
                 expected_sha256=Config.JAR_SHA256, timeout=self.timeout,
             )
-        elif source == "installed":
+        elif source in ("cache", "installed"):
             actual = sha256(path)
             if actual != Config.JAR_SHA256:
                 raise DecodeError(
-                    "Installed Runner SHA-256 mismatch: expected "
+                    f"{source.capitalize()} Runner SHA-256 mismatch: expected "
                     f"{Config.JAR_SHA256}, got {actual}: {path}"
                 )
         elif not osp.isfile(path):
@@ -304,7 +304,20 @@ class BarCodeReader:
 def _input_files(filename_pattern):
     if not filename_pattern:
         raise ValueError("filename_pattern must be a non-empty path or glob")
-    filenames = sorted(glob.glob(osp.abspath(osp.expanduser(filename_pattern))))
+    path = osp.abspath(osp.expanduser(filename_pattern))
+    # An existing scan[1].png must not silently resolve to scan1.png.
+    if osp.isfile(path):
+        filenames = [path]
+    else:
+        # Preserve a literal directory prefix in batch[1]/day*/scan[12].png.
+        directory = osp.dirname(path)
+        while not osp.isdir(directory):
+            parent = osp.dirname(directory)
+            if parent == directory:
+                break
+            directory = parent
+        pattern = glob.escape(directory) + path[len(directory):]
+        filenames = sorted(match for match in glob.iglob(pattern) if osp.isfile(match))
     if not filenames:
         raise FileNotFoundError(f"No files found: {filename_pattern}")
 

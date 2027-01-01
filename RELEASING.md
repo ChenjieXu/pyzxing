@@ -20,17 +20,28 @@ The workflow uses OIDC and does not require a stored PyPI API token.
 
 Update the version, ZXing dependency, Java tests, fixtures, Maven Wrapper, and
 Runner implementation. Pin Maven, Maven plugins, and all Java dependencies.
-Then run:
+Even a Python-only release needs its own Runner. Synchronize the new version
+in `pyzxing/__version__.py`, the Maven project, `pyzxing/config.py` and
+`conda-recipe/meta.yaml`, including both Runner filenames. Set the two
+Runner digests to 64 zeros and both source commits to empty strings.
+Never reuse a published checksum for a new filename. Run the following
+from a clean source tree with the development dependencies installed:
 
 ```bash
 python scripts/verify_version_sync.py --allow-placeholders
 ./mvnw -f java-runner/pom.xml clean verify
+RUNNER_NAME=$(python scripts/verify_version_sync.py --allow-placeholders --print-runner-filename)
+export PYZXING_TEST_JAR="$PWD/java-runner/target/$RUNNER_NAME"
+python scripts/replay_regressions.py --jar "$PYZXING_TEST_JAR" --write
+python scripts/verify_release_evidence.py --allow-unfinalized-runner --jar "$PYZXING_TEST_JAR"
 python -m pytest tests/ -v
 python -m ruff check .
 git diff --check
 ```
 
-Commit and push the release-candidate source. Record its full commit SHA:
+Review and commit the generated `reports/runner-<version>.json` with the
+release-candidate source. This local evidence does not authorize publication.
+Push the candidate branch. Record its full commit SHA:
 
 ```bash
 RUNNER_SOURCE_COMMIT=$(git rev-parse HEAD)
@@ -308,11 +319,19 @@ the canonical Runner, wheel, or sdist with a rebuild.
 
 ## 6. Post-publication checks
 
-From an empty Runner cache, install from PyPI and confirm that the configured
-GitHub URL downloads the existing asset and verifies its committed SHA-256.
-Check that GitHub has the exact six-asset set (JAR, checksum, source commit,
-reproducibility proof, wheel, and sdist), and that PyPI reports the same package
-version.
+The read-only `verify-pypi` job follows the upload, including on reruns that
+skip existing files. It compares both public PyPI digests with the immutable
+GitHub distributions, rejects yanked files, and installs the hash-pinned
+public wheel. Outside the checkout, an empty home directory forces the first
+decode to fetch the Runner. The Code 39 fixture must decode to `TEST-SHEET`
+and `doctor` must report a ready cache.
+
+A failure here can occur **after publication**. Check the public files before
+retrying. For a local comparison, download the tag's original wheel and sdist
+into an empty directory and run `python scripts/verify_pypi.py v1.3.0 dist`
+with the matching tag and directory. If the index is still propagating or
+GitHub was unavailable, retry the failed verification job. If hashes differ,
+stop and investigate the release provenance. Never replace a published file.
 
 Post issue resolutions only with the final version and recorded evidence:
 
@@ -330,11 +349,20 @@ Post issue resolutions only with the final version and recorded evidence:
 ## 7. Update conda-forge
 
 The upstream workflow never uploads directly to the `conda-forge` channel.
-The repository recipe is structurally ready to fetch and install the canonical
-JAR, but its zero checksum and empty source-commit placeholders intentionally
-make a pre-promotion build fail. After PyPI and the canonical GitHub assets are
+The local recipe tests the promoted Runner. Its Python and OpenJDK constraints
+can differ from the published feedstock. Check the actual package metadata
+and test the default reader before updating installation guidance.
+
+After PyPI and the canonical GitHub assets are
 available, update
 [`conda-forge/pyzxing-feedstock`](https://github.com/conda-forge/pyzxing-feedstock)
 with the new version, PyPI sdist SHA-256, the canonical JAR source/checksum,
 Python dependencies, OpenJDK 17 runtime, and the same explicit-JAR clean-install
 decode test. Feedstock CI owns the official Conda build and publication.
+
+Once the build is visible, follow the [conda setup](docs/installation.rst)
+in a new environment outside the checkout. Record the channel, build string,
+architecture, Python and Java versions. With an empty user cache, require
+`doctor --json` to report `source=installed` and check the bundled QR sample
+through the default reader. An explicit JAR test alone can hide a missing
+package asset.

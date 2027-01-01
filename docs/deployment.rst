@@ -14,7 +14,7 @@ The first decode or session startup resolves the JAR in this order.
 #. The matching Maven output in ``java-runner/target`` or a custom ``build_dir``.
 #. A matching JAR installed under ``sys.prefix/share/pyzxing/runner``.
 #. The user cache or an automatic, verified download from the
-   `v1.3.0 release <https://github.com/ChenjieXu/pyzxing/releases/tag/v1.3.0>`_.
+   matching `GitHub release <https://github.com/ChenjieXu/pyzxing/releases>`_.
 
 Installed and cached release assets use the package's SHA-256.
 Explicit paths and local
@@ -24,23 +24,56 @@ during deployment. An invalid explicit path is an error.
 Offline use
 -----------
 
-Download the Runner and checksum from the v1.3.0 release and verify the
-JAR before copying it to the offline machine. Alternatively, follow the
-optional build in :doc:`installation`. This example uses the Maven output
-from the source root.
+Use matching Python and Runner versions. For **1.4.0**, once the release
+is public, collect the wheel and its NumPy dependency on a connected
+machine matching the target OS, architecture and Python version.
+Save ``pyzxing-runner-1.4.0-zxing-3.6.0.jar`` from the v1.4.0 assets
+on `GitHub Releases <https://github.com/ChenjieXu/pyzxing/releases>`_
+as ``runner.jar``. Keep :download:`code39.png <../src/resources/code39.png>`
+beside the wheelhouse and install Java 17 or newer on the target.
+
+.. code-block:: console
+
+   python -m pip download --only-binary=:all: -d wheelhouse pyzxing==1.4.0
+
+Transfer the directory, JAR and sample together. In a fresh Python
+environment on the target, run these commands before launching the JAR.
+
+.. code-block:: console
+
+   java -version
+   python -m pip install --no-index --find-links=wheelhouse pyzxing==1.4.0
+   python -m pip check
+   python -m pip hash runner.jar
+
+For **1.4.0** the expected SHA-256 is
+``e8ea95c1346f952bb804c7b1590b8027cc2065dd448cf78f3df8a21b8e5b29a3``.
+Stop if it differs. The first command below checks both the installed
+package's expected digest and the Runner structure without executing it.
+Only continue if it exits successfully and reports a ready session.
+
+.. code-block:: console
+
+   python -m pyzxing doctor --require-release --jar-path runner.jar --json
+   python -m pyzxing decode code39.png --jar-path runner.jar
+   python -m pyzxing decode code39.png --jar-path runner.jar --session
+
+Both decodes should print ``TEST-SHEET``. The Python equivalent follows.
 
 .. code-block:: python
 
-   from pathlib import Path
    from pyzxing import BarCodeReader
 
-   jar = Path("java-runner/target/pyzxing-runner-1.3.0-zxing-3.6.0.jar")
-   reader = BarCodeReader(jar_path=jar)
-   print(reader.decode("src/resources/code39.png")[0].get("text"))
+   reader = BarCodeReader(jar_path="runner.jar")
+   print(reader.decode("code39.png")[0].get("text"))
 
-The expected result is ``TEST-SHEET``. For a deployment outside the
-checkout, change the JAR and image paths to match the destination.
-A locally supplied JAR still requires Java 17 or newer.
+An explicit path applies only to that reader or CLI invocation. Pass it
+again on subsequent runs.
+
+For existing **1.3.0** deployments the expected Runner SHA-256 is
+``f4a195f4061b27ca803bc0caa490616ac934042686949a52c473fd7d98a76e8f``.
+Use ``python -m pip hash runner.jar`` to check that version manually.
+The older doctor only checks the structure of an explicit JAR.
 
 Runner cache
 ------------
@@ -48,8 +81,11 @@ Runner cache
 For published PyPI installations, the default cache is
 ``~/.local/pyzxing`` on Linux and macOS and ``%LOCALAPPDATA%\pyzxing``
 on Windows. Use ``BarCodeReader(cache_dir=...)`` to change it. The
-application needs write access for downloads and the cache lock.
-A read-only deployment can use an explicit JAR path.
+published 1.3.0 reader needs write access for its lock even on a cache hit.
+For a read-only deployment, use the verified explicit path above. Version
+1.4 can reuse a checksum-matching cached JAR without
+writing. Missing or invalid entries still require a writable cache and
+network access for replacement.
 
 PyInstaller
 -----------

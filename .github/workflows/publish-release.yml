@@ -185,10 +185,12 @@ jobs:
           git diff --exit-code "$RUNNER_SOURCE_COMMIT" HEAD -- java-runner .mvn mvnw mvnw.cmd
           RUNNER_SHA256=$(python scripts/verify_runner_artifact.py "runner-dist/$RUNNER_ASSET" --verify "runner-dist/$RUNNER_ASSET.sha256")
           REPRODUCIBILITY_SHA256=$(sha256sum runner-dist/runner-reproducibility.txt | cut -d' ' -f1)
-          echo "runner_asset=$RUNNER_ASSET" >> "$GITHUB_OUTPUT"
-          echo "runner_sha256=$RUNNER_SHA256" >> "$GITHUB_OUTPUT"
-          echo "runner_source_commit=$RUNNER_SOURCE_COMMIT" >> "$GITHUB_OUTPUT"
-          echo "runner_reproducibility_sha256=$REPRODUCIBILITY_SHA256" >> "$GITHUB_OUTPUT"
+          {
+            echo "runner_asset=$RUNNER_ASSET"
+            echo "runner_sha256=$RUNNER_SHA256"
+            echo "runner_source_commit=$RUNNER_SOURCE_COMMIT"
+            echo "runner_reproducibility_sha256=$REPRODUCIBILITY_SHA256"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Select canonical Runner for all gates
         run: python scripts/export_test_runner.py runner-dist
@@ -212,7 +214,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
-          export SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
+          SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
+          export SOURCE_DATE_EPOCH
           python -m build --outdir built-dist
           python -m twine check built-dist/*
           test "$(find built-dist -maxdepth 1 -type f -name '*.whl' | wc -l)" = "1"

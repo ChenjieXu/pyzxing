@@ -127,15 +127,19 @@ def test_legacy_jar_reports_actionable_error(fake_java):
         pytest.fail("unexpected handshake")
 
 
+# This is a binary protocol. Text-mode print adds a CR on Windows.
+_READY_SCRIPT = r'import sys; sys.stdout.buffer.write(b"PYZXING/1\n"); '
+
+
 @pytest.mark.parametrize("handshake", [False, True])
 def test_timeout_covers_startup_and_blocked_write(fake_java, handshake):
-    script = (
-        'import sys; sys.stdout.buffer.write(b"PYZXING/1\\n"); ' if handshake else ""
-    )
+    script = _READY_SCRIPT if handshake else ""
     start = time.monotonic()
     reader = fake_java(script + "import time; time.sleep(15)", timeout=0.5)
-    with pytest.raises(DecodeTimeoutError), reader.session() as stream:
+    with pytest.raises(DecodeTimeoutError) as exc, reader.session() as stream:
         stream.decode_bytes(b"x" * (4 * 1024 * 1024))
+    phase = "request" if handshake else "startup"
+    assert phase in str(exc.value) and "new session" in str(exc.value)
     assert time.monotonic() - start < 5
 
 
@@ -144,8 +148,7 @@ def test_timeout_covers_startup_and_blocked_write(fake_java, handshake):
 )
 def test_bad_frame_closes_session(fake_java, frame):
     script = (
-        'import sys; sys.stdout.buffer.write(b"PYZXING/1\\n"); sys.stdin.buffer.read(4); '
-        f"sys.stdout.buffer.write({frame!r})"
+        _READY_SCRIPT + f"sys.stdin.buffer.read(4); sys.stdout.buffer.write({frame!r})"
     )
     with fake_java(script).session() as stream:
         with pytest.raises(DecodeError):
@@ -178,6 +181,7 @@ def test_binary_segments_and_charset_are_per_request(session_reader):
 
 
 def test_can_open_a_fresh_session_after_user_error(session_reader, qr):
+    expected = None
     with pytest.raises(
         RuntimeError, match="application error"
     ), session_reader.session() as first:
@@ -196,3 +200,20 @@ def test_decode_from_exception_handler(session_reader, qr):
     except ValueError:
         with session_reader.session() as stream:
             assert stream.decode(qr)[0]["text"]
+
+
+def test_timeout_identifies_batch_position_without_paths(fake_java, tmp_path):
+    # No response after the handshake. The batch must stop at the first input.
+    reader = fake_java(_READY_SCRIPT + "import time; time.sleep(15)")
+    for name in ("private-one.png", "private-two.png"):
+        (tmp_path / name).touch()
+    with reader.session() as stream:
+        # Let the child start normally. Only the stalled frame has a short deadline.
+        stream._timeout = 0.5
+        with pytest.raises(DecodeTimeoutError) as exc:
+            stream.decode(tmp_path / "*.png")
+        message = str(exc.value)
+        assert "file 1 of 2" in message and "new session" in message
+        assert "private-one" not in message and str(tmp_path) not in message
+        with pytest.raises(DecodeError, match="closed"):
+            stream.decode(tmp_path / "*.png")

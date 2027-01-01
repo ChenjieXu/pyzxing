@@ -7,7 +7,7 @@ decodes images locally and returns text, byte segments and positions.
 
 .. note::
 
-   **pyzxing 1.3.0** uses ZXing 3.6.0 and requires Java 17 or newer.
+   **pyzxing 1.4** uses ZXing 3.6.0 and requires Java 17 or newer.
    After :doc:`installation`, the first decode or session start downloads
    and verifies the matching Runner automatically if needed.
 

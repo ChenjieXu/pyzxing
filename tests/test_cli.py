@@ -9,6 +9,7 @@ import sys
 import pytest
 
 from pyzxing.__main__ import main
+from pyzxing.config import Config
 
 
 def cli(*args):
@@ -27,8 +28,8 @@ def test_doctor_inspects_jar_without_decoding(session_jar):
     assert run.returncode == 0, run.stderr
     result = json.loads(run.stdout)
     assert result["ready"] and result["session"]
-    assert result["zxing"] == "3.6.0"
-    assert result["runner"] == "1.3.0"
+    assert result["zxing"] == Config.DEFAULT_ZXING_VERSION
+    assert result["runner"] == Config.RUNNER_VERSION
     assert result["source"] == "explicit"
     assert str(session_jar.parent) not in run.stdout
 
@@ -137,7 +138,6 @@ def test_cli_separates_syntax_and_runtime_errors(capsys):
 
 
 def test_doctor_explains_a_cold_release_cache(tmp_path, monkeypatch, capsys):
-    from pyzxing.config import Config
 
     monkeypatch.setattr(Config, "JAR_SHA256", "a" * 64)
     monkeypatch.setattr("pyzxing.reader.build_jar_dir", str(tmp_path))
@@ -148,3 +148,29 @@ def test_doctor_explains_a_cold_release_cache(tmp_path, monkeypatch, capsys):
     assert report["source"] == "cache"
     assert "first decode" in report["problems"][-1]
     assert not list(tmp_path.iterdir())
+
+
+def test_doctor_can_require_an_exact_release_jar(session_jar, tmp_path, monkeypatch, capsys):
+    from pyzxing.utils import sha256
+
+    jar = tmp_path / "runner.jar"
+    shutil.copyfile(session_jar, jar)
+    monkeypatch.setattr(Config, "JAR_SHA256", sha256(jar))
+    args = ["doctor", "--json", "--jar-path", str(jar)]
+    assert main(args + ["--require-release"]) == 0
+    assert json.loads(capsys.readouterr().out)["ready"]
+
+    # A repack can still contain all the expected classes and version metadata.
+    with jar.open("ab") as stream:
+        stream.write(b"repacked")
+    assert main(args) == 0
+    assert json.loads(capsys.readouterr().out)["ready"]
+    assert main(args + ["--require-release"]) == 1
+    output = capsys.readouterr()
+    report = json.loads(output.out)
+    assert not report["ready"] and "checksum" in report["problems"][0]
+    assert str(tmp_path) not in output.out + output.err
+
+    monkeypatch.setattr(Config, "JAR_SHA256", "0" * 64)
+    assert main(args + ["--require-release"]) == 1
+    assert "published" in json.loads(capsys.readouterr().out)["problems"][0]
